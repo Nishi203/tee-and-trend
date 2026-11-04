@@ -123,6 +123,29 @@ export const StoreProvider = ({ children }) => {
     localStorage.setItem('tt_wishlist', JSON.stringify(wishlist));
   }, [wishlist]);
 
+  // Connect to Backend API if running
+  useEffect(() => {
+    fetch('/api/products')
+      .then(res => res.json())
+      .then(json => {
+        if (json.success && json.data && json.data.length > 0) {
+          setProducts(json.data);
+        }
+      })
+      .catch(() => {
+        // Backend offline, seamlessly uses localStorage
+      });
+
+    fetch('/api/orders')
+      .then(res => res.json())
+      .then(json => {
+        if (json.success && json.data && json.data.length > 0) {
+          setAdminData(prev => ({ ...prev, orders: json.data }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Translation Helper
   const t = (key) => {
     const langDict = translations[language] || translations.en;
@@ -230,6 +253,12 @@ export const StoreProvider = ({ children }) => {
     };
     setProducts(prev => [fullProd, ...prev]);
     showToast(`Created drop: ${newProd.name}`, 'success');
+
+    fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fullProd)
+    }).catch(() => {});
   };
 
   const updateProduct = (id, updatedFields) => {
@@ -237,11 +266,19 @@ export const StoreProvider = ({ children }) => {
       prev.map(p => (p.id === id ? { ...p, ...updatedFields } : p))
     );
     showToast('Product specifications updated', 'success');
+
+    fetch(`/api/products/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedFields)
+    }).catch(() => {});
   };
 
   const deleteProduct = (id) => {
     setProducts(prev => prev.filter(p => p.id !== id));
     showToast('Product removed from catalog', 'info');
+
+    fetch(`/api/products/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const restockProduct = (id, amount = 20) => {
@@ -249,6 +286,12 @@ export const StoreProvider = ({ children }) => {
       prev.map(p => (p.id === id ? { ...p, stock: (p.stock || 0) + amount } : p))
     );
     showToast(`Restocked +${amount} units successfully!`, 'success');
+
+    fetch(`/api/products/${id}/restock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount })
+    }).catch(() => {});
   };
 
   const updateOrderStatus = (orderId, newStatus) => {
@@ -259,6 +302,12 @@ export const StoreProvider = ({ children }) => {
       )
     }));
     showToast(`Order ${orderId} marked as ${newStatus}`, 'success');
+
+    fetch(`/api/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    }).catch(() => {});
   };
 
   const verifyPayment = (refId) => {
@@ -269,6 +318,8 @@ export const StoreProvider = ({ children }) => {
       )
     }));
     showToast(`Payment ${refId} verified successfully!`, 'success');
+
+    fetch(`/api/payments/${refId}/verify`, { method: 'PATCH' }).catch(() => {});
   };
 
   const updateSettings = (newSettings) => {
@@ -277,6 +328,12 @@ export const StoreProvider = ({ children }) => {
       settings: { ...prev.settings, ...newSettings }
     }));
     showToast('Store settings saved successfully!', 'success');
+
+    fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newSettings)
+    }).catch(() => {});
   };
 
   const placeOrder = (orderInfo) => {
@@ -304,6 +361,12 @@ export const StoreProvider = ({ children }) => {
       },
       orders: [newOrder, ...prev.orders]
     }));
+
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newOrder)
+    }).catch(() => {});
 
     clearCart();
     return newOrderId;
