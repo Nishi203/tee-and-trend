@@ -201,6 +201,12 @@ export const initialAdminData = {
     standardShippingFee: 99,
     brandBio: "High-density heavyweight streetwear engineered for the contemporary Indian youth culture.",
     maintenanceMode: false,
-    autoApproveUPI: true
+    autoApproveUPI: true,
+    upiId: "rajsolanki@okaxis",
+    payeeName: "TEE AND TREND - Raj Solanki",
+    razorpayKeyId: "rzp_test_1DP5mmOlF5G5ag",
+    enableCod: true,
+    enableUpiQr: true,
+    enableRazorpay: true
   }
 };

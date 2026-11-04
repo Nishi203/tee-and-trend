@@ -948,6 +948,102 @@ export const AdminDashboard = () => {
                 </div>
               </div>
 
+              {/* PAYMENT GATEWAY & DIRECT BANK UPI SETTINGS */}
+              <div className="pt-6 border-t border-zinc-800 space-y-4">
+                <div className="flex items-center space-x-2">
+                  <CreditCard className="w-4 h-4 text-[#C6FF00]" />
+                  <h3 className="font-display font-extrabold text-sm text-white uppercase tracking-wider">
+                    Bank Settlements &amp; Gateway Configuration
+                  </h3>
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  Configure where customer payments are deposited. When customers scan the dynamic UPI QR, their UPI app automatically opens with the exact cart total prefilled.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label className="block text-zinc-300 font-bold mb-1">
+                      Merchant UPI ID (Direct Bank Deposit) *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. rajsolanki@okaxis or your-upi@ybl"
+                      value={settingsForm.upiId || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, upiId: e.target.value })}
+                      className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-[#C6FF00] font-bold focus:outline-none focus:border-[#C6FF00]"
+                    />
+                    <span className="text-[10px] text-zinc-500 block mt-1">
+                      Scanned payments land directly into your bank linked to this UPI ID with 0% fee.
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-zinc-300 font-bold mb-1">
+                      Payee Business Name (Shown on GPay/PhonePe)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. TEE AND TREND - Raj Solanki"
+                      value={settingsForm.payeeName || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, payeeName: e.target.value })}
+                      className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    />
+                    <span className="text-[10px] text-zinc-500 block mt-1">
+                      Displayed on customer's screen when making the UPI transfer.
+                    </span>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-zinc-300 font-bold mb-1">
+                      Razorpay Key ID (For Automated Cards &amp; NetBanking)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="rzp_live_... or rzp_test_..."
+                      value={settingsForm.razorpayKeyId || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, razorpayKeyId: e.target.value })}
+                      className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white font-mono focus:outline-none focus:border-[#C6FF00]"
+                    />
+                    <span className="text-[10px] text-zinc-500 block mt-1">
+                      Obtained from your Razorpay Dashboard &gt; Settings &gt; API Keys.
+                    </span>
+                  </div>
+                </div>
+
+                {/* PAYMENT METHOD TOGGLES */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+                  <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settingsForm.enableUpiQr !== false}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, enableUpiQr: e.target.checked })}
+                      className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
+                    />
+                    <span className="text-xs text-white font-bold">Dynamic UPI QR</span>
+                  </label>
+
+                  <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settingsForm.enableRazorpay !== false}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, enableRazorpay: e.target.checked })}
+                      className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
+                    />
+                    <span className="text-xs text-white font-bold">Razorpay Gateway</span>
+                  </label>
+
+                  <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settingsForm.enableCod !== false}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, enableCod: e.target.checked })}
+                      className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
+                    />
+                    <span className="text-xs text-white font-bold">Cash on Delivery (COD)</span>
+                  </label>
+                </div>
+              </div>
+
               <div className="pt-4 border-t border-zinc-800">
                 <button
                   type="submit"
