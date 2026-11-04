@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { 
-  Zap, 
   ArrowUpRight, 
   ShieldCheck, 
   Truck, 
@@ -9,7 +8,6 @@ import {
   Send,
   Instagram,
   Twitter,
-  Facebook,
   Youtube
 } from 'lucide-react';
 
@@ -20,65 +18,56 @@ export const Footer = () => {
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (email) {
-      showToast("Welcome to the Underground Club! Check your inbox for 15% off.", "success");
+      showToast("Access code unlocked! Check your inbox.", "success");
       setEmail('');
     }
   };
 
-  const handleCategoryClick = (cat) => {
-    setSelectedCategory(cat);
-    navigateTo('shop');
-  };
-
   return (
-    <footer className={`border-t transition-colors ${
-      theme === 'dark'
-        ? 'bg-[#090909] border-[#222222] text-[#A1A1A1]'
-        : 'bg-[#FAFAF7] border-[#E5E5DF] text-[#777777]'
-    }`}>
+    <footer className="border-t border-white/10 bg-black text-[#A1A1A1] transition-colors">
       
-      {/* BRAND PHILOSOPHY BANNER */}
-      <div className="border-b border-zinc-800/80 py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      {/* BRAND ETHOS STRIP */}
+      <div className="border-b border-white/10 py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs font-mono">
           
-          <div className="flex items-start space-x-4">
-            <div className="p-3 rounded-lg bg-[#151515] border border-zinc-800 text-[#C6FF00]">
-              <Truck className="w-6 h-6" />
+          <div className="flex items-start space-x-3.5">
+            <div className="p-2.5 bg-white/5 border border-white/10 text-[#C6FF00]">
+              <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-display font-bold text-sm text-white mb-1 uppercase tracking-wider">
-                Pan-India Express Delivery
+              <h4 className="font-bebas text-lg text-white tracking-wider uppercase">
+                EXPRESS DISPATCH ACROSS INDIA
               </h4>
-              <p className="text-xs text-zinc-400 leading-relaxed font-mono">
-                Dispatched within 24 hours. Free express shipping on all orders over ₹999.
+              <p className="text-zinc-400 text-[11px] leading-relaxed">
+                Dispatched in 24 hours via air courier. Free express shipping on orders over ₹999.
               </p>
             </div>
           </div>
 
-          <div className="flex items-start space-x-4">
-            <div className="p-3 rounded-lg bg-[#151515] border border-zinc-800 text-[#C6FF00]">
-              <ShieldCheck className="w-6 h-6" />
+          <div className="flex items-start space-x-3.5">
+            <div className="p-2.5 bg-white/5 border border-white/10 text-[#C6FF00]">
+              <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-display font-bold text-sm text-white mb-1 uppercase tracking-wider">
-                280+ GSM Combed French Terry
+              <h4 className="font-bebas text-lg text-white tracking-wider uppercase">
+                280+ GSM COMPACT COTTON
               </h4>
-              <p className="text-xs text-zinc-400 leading-relaxed font-mono">
-                Uncompromising fabric weight, pre-shrunk compact yarn, zero sag collars.
+              <p className="text-zinc-400 text-[11px] leading-relaxed">
+                Double the weight of fast fashion tees. Pre-shrunk French Terry that retains its cut.
               </p>
             </div>
           </div>
 
-          <div className="flex items-start space-x-4">
-            <div className="p-3 rounded-lg bg-[#151515] border border-zinc-800 text-[#C6FF00]">
-              <RotateCcw className="w-6 h-6" />
+          <div className="flex items-start space-x-3.5">
+            <div className="p-2.5 bg-white/5 border border-white/10 text-[#C6FF00]">
+              <RotateCcw className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-display font-bold text-sm text-white mb-1 uppercase tracking-wider">
-                7-Day Easy Street Exchanges
+              <h4 className="font-bebas text-lg text-white tracking-wider uppercase">
+                7-DAY EFFORTLESS EXCHANGES
               </h4>
-              <p className="text-xs text-zinc-400 leading-relaxed font-mono">
-                Hassle-free size or fit swaps with doorstep reverse courier pickup.
+              <p className="text-zinc-400 text-[11px] leading-relaxed">
+                Need a size swap? Hassle-free doorstep pickup arranged within 24 hours.
               </p>
             </div>
           </div>
@@ -92,45 +81,44 @@ export const Footer = () => {
           
           {/* BRAND COLUMN */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-md bg-[#151515] border border-[#C6FF00] flex items-center justify-center">
-                <span className="font-display font-black text-lg text-[#C6FF00]">T&amp;T</span>
+            <div className="flex items-center space-x-2.5">
+              <div className="w-8 h-8 rounded bg-[#C6FF00] text-black font-display font-black text-sm flex items-center justify-center">
+                T&amp;T
               </div>
               <div>
-                <h3 className="font-display font-extrabold text-xl text-white tracking-tight uppercase">
+                <span className="font-bebas text-2xl tracking-wider text-white uppercase block leading-none">
                   TEE AND TREND
-                </h3>
-                <span className="text-[10px] font-mono text-[#C6FF00] tracking-widest font-black uppercase">
+                </span>
+                <span className="text-[9px] font-mono text-[#C6FF00] uppercase tracking-widest font-bold">
                   WEAR YOUR VIBE.
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
-              {t('brandBio')}
+            <p className="text-xs font-mono text-zinc-400 leading-relaxed max-w-sm">
+              Independent luxury streetwear atelier engineered by Raj Solanki. We build heavyweight drop-shoulder silhouettes for those who treat style as pure self-expression.
             </p>
 
             <div className="pt-2">
-              <div className="text-[11px] font-mono text-zinc-500 uppercase tracking-wider mb-2">
-                Curated by Brand Founder:
-              </div>
-              <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-[#151515] border border-zinc-800 text-xs font-mono text-zinc-200">
-                <span className="w-2 h-2 rounded-full bg-[#C6FF00]"></span>
-                <span className="font-bold text-white">Raj Solanki</span>
-                <span className="text-zinc-500">|</span>
-                <span className="text-zinc-400">Creative Director</span>
+              <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
+                FOUNDER &amp; CREATIVE DIRECTOR:
+              </span>
+              <div className="inline-flex items-center space-x-2 px-3 py-1 bg-white/5 border border-white/10 text-xs font-mono text-white">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C6FF00]"></span>
+                <span className="font-bold">Raj Solanki</span>
+                <span className="text-zinc-600">//</span>
+                <span className="text-zinc-400">Ahmedabad Atelier</span>
               </div>
             </div>
 
-            {/* Social Icons */}
-            <div className="flex space-x-3 pt-3">
-              <a href="#instagram" className="p-2 rounded bg-[#151515] hover:bg-[#C6FF00] hover:text-black text-zinc-400 transition-colors">
+            <div className="flex space-x-2.5 pt-2">
+              <a href="#instagram" className="p-2 border border-white/10 hover:border-[#C6FF00] hover:text-[#C6FF00] text-zinc-400 transition-colors">
                 <Instagram className="w-4 h-4" />
               </a>
-              <a href="#twitter" className="p-2 rounded bg-[#151515] hover:bg-[#C6FF00] hover:text-black text-zinc-400 transition-colors">
+              <a href="#twitter" className="p-2 border border-white/10 hover:border-[#C6FF00] hover:text-[#C6FF00] text-zinc-400 transition-colors">
                 <Twitter className="w-4 h-4" />
               </a>
-              <a href="#youtube" className="p-2 rounded bg-[#151515] hover:bg-[#C6FF00] hover:text-black text-zinc-400 transition-colors">
+              <a href="#youtube" className="p-2 border border-white/10 hover:border-[#C6FF00] hover:text-[#C6FF00] text-zinc-400 transition-colors">
                 <Youtube className="w-4 h-4" />
               </a>
             </div>
@@ -138,72 +126,72 @@ export const Footer = () => {
 
           {/* QUICK LINKS */}
           <div>
-            <h4 className="font-display font-bold text-xs uppercase tracking-widest text-white mb-4">
-              {t('quickLinks')}
+            <h4 className="font-bebas text-lg uppercase tracking-wider text-white mb-4">
+              01 // DIRECTORY
             </h4>
             <ul className="space-y-2.5 text-xs font-mono">
               <li>
-                <button onClick={() => navigateTo('home')} className="hover:text-[#C6FF00] transition-colors">
-                  {t('home')}
+                <button onClick={() => navigateTo('home')} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Home Runway
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('shop')} className="hover:text-[#C6FF00] transition-colors">
-                  {t('shop')} All Drops
+                <button onClick={() => navigateTo('shop')} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  All Drops Archive
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('collections')} className="hover:text-[#C6FF00] transition-colors">
-                  {t('collections')} Lookbook
+                <button onClick={() => navigateTo('collections')} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Lookbook Capsules
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('new-arrivals')} className="hover:text-[#C6FF00] transition-colors">
-                  {t('newArrivals')} 2026
+                <button onClick={() => navigateTo('new-arrivals')} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Drop 04 New Releases
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('about')} className="hover:text-[#C6FF00] transition-colors">
-                  {t('about')} Raj Solanki
+                <button onClick={() => navigateTo('about')} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Atelier Story // Raj Solanki
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('admin')} className="text-[#C6FF00] hover:underline transition-colors flex items-center space-x-1">
-                  <span>Admin Control Portal</span>
+                <button onClick={() => navigateTo('admin')} className="text-[#C6FF00] hover:underline transition-colors flex items-center space-x-1 uppercase font-bold">
+                  <span>Admin Terminal</span>
                   <ArrowUpRight className="w-3 h-3" />
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* CATEGORIES */}
+          {/* SILHOUETTES */}
           <div>
-            <h4 className="font-display font-bold text-xs uppercase tracking-widest text-white mb-4">
-              {t('categoriesNav')}
+            <h4 className="font-bebas text-lg uppercase tracking-wider text-white mb-4">
+              02 // SILHOUETTES
             </h4>
             <ul className="space-y-2.5 text-xs font-mono">
               <li>
-                <button onClick={() => handleCategoryClick('Oversized')} className="hover:text-[#C6FF00] transition-colors">
-                  Oversized Silhouettes
+                <button onClick={() => { setSelectedCategory('Oversized'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Oversized Cuts
                 </button>
               </li>
               <li>
-                <button onClick={() => handleCategoryClick('Acid Wash')} className="hover:text-[#C6FF00] transition-colors">
-                  Acid Wash &amp; Vintage
+                <button onClick={() => { setSelectedCategory('Acid Wash'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Acid Wash Patinas
                 </button>
               </li>
               <li>
-                <button onClick={() => handleCategoryClick('Graphic Back-Print')} className="hover:text-[#C6FF00] transition-colors">
+                <button onClick={() => { setSelectedCategory('Graphic Back-Print'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
                   Graphic Back-Prints
                 </button>
               </li>
               <li>
-                <button onClick={() => handleCategoryClick('Boxy Cut')} className="hover:text-[#C6FF00] transition-colors">
-                  Boxy Drop-Shoulder
+                <button onClick={() => { setSelectedCategory('Boxy Cut'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
+                  Boxy Drop-Shoulders
                 </button>
               </li>
               <li>
-                <button onClick={() => handleCategoryClick('Heavyweight Basics')} className="hover:text-[#C6FF00] transition-colors">
+                <button onClick={() => { setSelectedCategory('Heavyweight Basics'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
                   Heavyweight Basics
                 </button>
               </li>
@@ -212,27 +200,26 @@ export const Footer = () => {
 
           {/* NEWSLETTER */}
           <div>
-            <h4 className="font-display font-bold text-xs uppercase tracking-widest text-white mb-4">
-              Underground Access
+            <h4 className="font-bebas text-lg uppercase tracking-wider text-white mb-4">
+              03 // UNDERGROUND
             </h4>
             <p className="text-xs text-zinc-400 mb-3 font-mono">
-              Join 15,000+ members receiving secret drop alerts and VIP codes.
+              Join 15,000+ streetwear members receiving secret drop alerts and early access.
             </p>
             <form onSubmit={handleSubscribe} className="space-y-2">
               <input
                 type="email"
                 required
-                placeholder={t('emailPlaceholder')}
+                placeholder="YOUR EMAIL..."
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#151515] border border-zinc-800 px-3 py-2 text-xs font-mono rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                className="w-full bg-black border border-white/20 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-[#C6FF00]"
               />
               <button
                 type="submit"
-                className="w-full py-2 bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase font-mono rounded flex items-center justify-center space-x-1.5 transition-colors"
+                className="w-full py-2 bg-[#C6FF00] hover:bg-white text-black font-mono font-bold text-xs uppercase tracking-wider transition-colors"
               >
-                <span>Subscribe</span>
-                <Send className="w-3 h-3" />
+                SUBSCRIBE
               </button>
             </form>
           </div>
@@ -240,16 +227,16 @@ export const Footer = () => {
         </div>
       </div>
 
-      {/* BOTTOM LEGAL & COPYRIGHT */}
-      <div className="border-t border-zinc-800/80 bg-[#070707] py-6 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-zinc-500 space-y-3 sm:space-y-0">
+      {/* MONUMENTAL RUNWAY LOGO WATERMARK FOOTER */}
+      <div className="border-t border-white/10 py-6 overflow-hidden select-none">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-zinc-500 space-y-3 sm:space-y-0">
           <div>
-            © 2026 TEE AND TREND. All Rights Reserved. Founded by <strong className="text-zinc-300">Raj Solanki</strong>.
+            © 2026 TEE AND TREND. All Rights Reserved. Curated by <strong className="text-white">Raj Solanki</strong>.
           </div>
-          <div className="flex items-center space-x-4">
-            <span className="text-zinc-400 font-bold">WEAR YOUR VIBE.</span>
-            <span>•</span>
-            <span>Made with 280 GSM Pride in India</span>
+          <div className="flex items-center space-x-3 text-zinc-400 font-bold uppercase text-[11px]">
+            <span>WEAR YOUR VIBE.</span>
+            <span>//</span>
+            <span>100% COMBED COTTON ATELIER</span>
           </div>
         </div>
       </div>

@@ -4,17 +4,17 @@ import { ProductCard } from '../components/ProductCard';
 import { editorialCollections, initialCategories, customerReviews } from '../data/productsData';
 import { 
   ArrowRight, 
+  ArrowUpRight,
   Flame, 
-  Sparkles, 
   Clock, 
   ShieldCheck, 
   Star, 
   Zap, 
   Layers, 
-  Send,
-  CheckCircle,
-  TrendingUp,
-  Award
+  Sparkles,
+  Maximize2,
+  CheckCircle2,
+  Cpu
 } from 'lucide-react';
 
 export const Home = () => {
@@ -27,10 +27,11 @@ export const Home = () => {
     showToast 
   } = useStore();
 
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   
-  // Real-time countdown for next drop
-  const [timeLeft, setTimeLeft] = useState({ days: 2, hours: 14, minutes: 38, seconds: 45 });
+  // Real-time drop countdown
+  const [timeLeft, setTimeLeft] = useState({ days: 2, hours: 14, minutes: 28, seconds: 12 });
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -45,10 +46,34 @@ export const Home = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const heroSlides = [
+    {
+      title: "CYBER DISTORTION",
+      season: "DROP // 04.26",
+      subtitle: "280 GSM Heavy French Terry with distorted puff graphics.",
+      image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1800&q=85",
+      product: products[0]
+    },
+    {
+      title: "RAW CONCRETE MONOLITH",
+      season: "VAULT ARCHIVE",
+      subtitle: "Hand-dipped acid stone wash with structured boxy geometry.",
+      image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1800&q=85",
+      product: products[1]
+    },
+    {
+      title: "TOKYO AFTER HOURS",
+      season: "NIGHT EDITION",
+      subtitle: "High-density Shinjuku puff typography and midnight drop shoulders.",
+      image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=85",
+      product: products[2]
+    }
+  ];
+
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (newsletterEmail) {
-      showToast("VIP membership activated! Code VIBE15 unlocked.", "success");
+      showToast("VIP membership registered! Code VIBE15 unlocked.", "success");
       setNewsletterEmail('');
     }
   };
@@ -56,195 +81,298 @@ export const Home = () => {
   const trendingProducts = products.filter(p => p.isTrending);
   const newDropProducts = products.filter(p => p.isNewDrop);
   const bestSellerProducts = products.filter(p => p.isBestSeller);
-  const limitedEditionProduct = products.find(p => p.isLimitedEdition) || products[1];
+  const vaultProduct = products.find(p => p.isLimitedEdition) || products[1];
 
   return (
-    <div className="space-y-20 pb-16">
+    <div className="space-y-24 sm:space-y-32 pb-24">
       
-      {/* 1. HERO SECTION - EDITORIAL STREETWEAR */}
-      <section className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center justify-center overflow-hidden border-b border-zinc-800">
+      {/* 1. MONUMENTAL EDITORIAL HERO */}
+      <section className="relative min-h-[92vh] flex flex-col justify-between border-b border-white/10 overflow-hidden bg-black">
         
-        {/* Editorial Fashion Photography Background with Gradient Overlays */}
+        {/* Background Fashion Visual */}
         <div className="absolute inset-0 z-0">
           <img
-            src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=2000&q=85"
-            alt="TEE AND TREND Streetwear Models"
-            className="w-full h-full object-cover object-center filter brightness-[0.4] contrast-110 scale-105 transform hover:scale-100 transition-transform duration-1000 ease-out"
+            src={heroSlides[activeHeroSlide].image}
+            alt="TEE AND TREND Runway"
+            className="w-full h-full object-cover object-top filter brightness-[0.45] contrast-110 transition-all duration-1000 scale-100 hover:scale-105"
           />
-          {/* Streetwear gritty gradient overlays */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090909] via-[#090909]/40 to-black/80" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-transparent via-[#090909]/30 to-[#090909]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/70" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,_rgba(198,255,0,0.08),_transparent_60%)]" />
         </div>
 
-        {/* Hero Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center flex flex-col items-center">
-          
-          {/* Limited Drop Badge */}
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-black/70 border border-[#C6FF00]/60 backdrop-blur-md mb-6 animate-pulse-subtle">
+        {/* Top Technical Header Strip */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 flex items-center justify-between text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+          <div className="flex items-center space-x-2">
             <span className="w-2 h-2 rounded-full bg-[#C6FF00] animate-ping"></span>
-            <span className="font-mono text-[11px] sm:text-xs font-bold tracking-widest text-[#C6FF00] uppercase">
-              {t('limitedDropBadge')}
-            </span>
-            <span className="text-zinc-500">•</span>
-            <span className="font-mono text-[11px] text-zinc-300">280 GSM ATELIER</span>
+            <span className="text-[#C6FF00] font-black">{heroSlides[activeHeroSlide].season}</span>
+            <span className="text-zinc-600">//</span>
+            <span className="text-white">EDITION 04 OF 2026</span>
           </div>
 
-          {/* Huge Editorial Headline */}
-          <h1 className="font-display font-black text-5xl sm:text-7xl md:text-8xl lg:text-9xl tracking-tighter text-white uppercase leading-[0.9] max-w-5xl mb-6">
-            WEAR YOUR <span className="text-[#C6FF00] text-lime-glow underline decoration-[#C6FF00]/40 decoration-wavy">VIBE.</span>
-          </h1>
+          <div className="hidden sm:flex items-center space-x-4 text-[10px]">
+            <span>LAT 19.0760° N, 72.8777° E</span>
+            <span className="text-zinc-600">//</span>
+            <span className="text-zinc-400">RAJ SOLANKI ATELIER</span>
+          </div>
+        </div>
 
-          {/* Editorial Subtitle */}
-          <p className="font-sans text-base sm:text-xl md:text-2xl text-zinc-300 max-w-2xl font-light leading-relaxed mb-10">
-            {t('heroSubtitle')}
-          </p>
+        {/* Center Monumental Headline */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 my-auto py-12">
+          
+          <div className="max-w-4xl space-y-2">
+            <div className="inline-block px-3 py-1 bg-white/10 backdrop-blur-md border border-white/20 text-[#C6FF00] font-mono text-[11px] font-bold tracking-widest uppercase mb-2">
+              STREETWEAR ARCHITECTURE // 280+ GSM
+            </div>
 
-          {/* Call to Actions */}
-          <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-5 w-full sm:w-auto">
+            <h1 className="font-bebas text-6xl sm:text-8xl md:text-9xl lg:text-[11rem] leading-[0.88] tracking-tight text-white uppercase select-none">
+              WEAR YOUR <br />
+              <span className="text-stroke-lime hover:text-[#C6FF00] transition-colors duration-500">
+                VIBE.
+              </span>
+            </h1>
+
+            <p className="font-mono text-xs sm:text-sm text-zinc-300 max-w-xl pt-4 tracking-wider leading-relaxed">
+              Everyday essentials. Extraordinary style. Heavyweight combed French Terry garments engineered for the bold Indian youth culture.
+            </p>
+          </div>
+
+          {/* Action Row */}
+          <div className="flex flex-wrap items-center gap-4 pt-8">
             <button
               onClick={() => navigateTo('shop')}
-              className="w-full sm:w-auto px-8 py-4 rounded bg-[#C6FF00] hover:bg-[#b0e800] text-black font-extrabold text-sm uppercase tracking-widest flex items-center justify-center space-x-3 transition-all transform hover:-translate-y-1 shadow-2xl shadow-[#C6FF00]/30"
+              className="px-8 py-4 bg-[#C6FF00] hover:bg-white text-black font-mono font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center space-x-2 shadow-2xl shadow-[#C6FF00]/30"
             >
-              <span>{t('shopCollectionCTA')}</span>
+              <span>DISCOVER DROP 04</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <button
-              onClick={() => navigateTo('new-arrivals')}
-              className="w-full sm:w-auto px-8 py-4 rounded bg-[#151515]/80 hover:bg-[#1D1D1D] text-white border border-zinc-700 hover:border-[#C6FF00] backdrop-blur-md font-bold text-sm uppercase tracking-widest flex items-center justify-center space-x-2 transition-all transform hover:-translate-y-1"
+              onClick={() => navigateTo('collections')}
+              className="px-8 py-4 bg-white/5 hover:bg-white/15 text-white border border-white/20 hover:border-[#C6FF00] font-mono font-bold text-xs uppercase tracking-[0.2em] backdrop-blur-md transition-all flex items-center space-x-2"
             >
-              <Flame className="w-4 h-4 text-[#C6FF00]" />
-              <span>{t('exploreNewArrivalsCTA')}</span>
+              <span>RUNWAY LOOKBOOK</span>
+              <ArrowUpRight className="w-4 h-4 text-[#C6FF00]" />
             </button>
           </div>
 
-          {/* Streetwear Specifications Strip */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8 mt-16 pt-8 border-t border-white/10 w-full max-w-4xl text-left">
-            <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-[#C6FF00]">280+ GSM</div>
-              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">Heavy French Terry</div>
-            </div>
-            <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-white">0% SHRINK</div>
-              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">Pre-shrunk Compact Yarn</div>
-            </div>
-            <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-[#C6FF00]">DROP SHOULDER</div>
-              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">Engineered Boxy Cut</div>
-            </div>
-            <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-white">RAJ SOLANKI</div>
-              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">Original Streetwear Label</div>
-            </div>
-          </div>
-
         </div>
+
+        {/* Bottom Slide Controller & Countdown Strip */}
+        <div className="relative z-10 border-t border-white/10 bg-black/60 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs">
+            
+            {/* Slide Selector */}
+            <div className="flex items-center space-x-6">
+              {heroSlides.map((slide, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveHeroSlide(idx)}
+                  className={`flex items-center space-x-2 transition-all ${
+                    activeHeroSlide === idx ? 'text-[#C6FF00] font-black' : 'text-zinc-500 hover:text-white'
+                  }`}
+                >
+                  <span className="text-[10px]">0{idx + 1}</span>
+                  <span className="uppercase text-[11px] tracking-wider hidden sm:inline">{slide.title}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Live Drop Clock */}
+            <div className="flex items-center space-x-3 text-zinc-400">
+              <Clock className="w-3.5 h-3.5 text-[#C6FF00]" />
+              <span className="text-[11px] uppercase tracking-wider">NEXT VAULT DROP:</span>
+              <span className="font-black text-white text-xs">
+                {String(timeLeft.days).padStart(2, '0')}D : {String(timeLeft.hours).padStart(2, '0')}H : {String(timeLeft.minutes).padStart(2, '0')}M : {String(timeLeft.seconds).padStart(2, '0')}S
+              </span>
+            </div>
+
+          </div>
+        </div>
+
       </section>
 
 
-      {/* 2. DROP COUNTDOWN BANNER */}
+      {/* 2. THE 280 GSM TEXTILE LAB (HIGH-TECH STREETWEAR ENGINEERING) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-2xl p-6 sm:p-10 overflow-hidden bg-gradient-to-r from-[#151515] via-[#1D1D1D] to-[#121212] border border-[#2B2B2B]">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
-            <div className="space-y-2 text-center lg:text-left">
-              <div className="inline-flex items-center space-x-2 text-xs font-mono font-bold text-[#C6FF00] uppercase tracking-widest">
-                <Clock className="w-4 h-4" />
-                <span>UPCOMING DROP 05 // CYBER ARCHIVE</span>
-              </div>
-              <h2 className="font-display font-black text-2xl sm:text-3xl text-white uppercase tracking-tight">
-                NEXT LIMITED DROP DROPPING IN
+        
+        <div className="border border-white/10 bg-[#111111] p-6 sm:p-12">
+          
+          <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-white/10 pb-6 mb-8 gap-4">
+            <div>
+              <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+                [ ATELIER FABRIC SPECIFICATION ]
+              </span>
+              <h2 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase mt-1 leading-none">
+                THE 280+ GSM BLUEPRINT
               </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 font-mono">
-                Only 250 units worldwide. VIP members receive 24-hour secret unlock code.
+            </div>
+            <div className="text-xs font-mono text-zinc-400 max-w-sm">
+              We eliminated the flimsy 160 GSM standard of fast fashion. Built to hold its architectural drop-shoulder silhouette for years.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 text-xs font-mono">
+            
+            <div className="p-5 border border-white/10 bg-black/40 space-y-2">
+              <span className="text-[#C6FF00] font-bold text-sm block">01 // YARN</span>
+              <h4 className="font-display font-black text-base text-white uppercase">100% Super-Combed Compact</h4>
+              <p className="text-zinc-400 leading-relaxed text-[11px]">
+                Spun with long-staple Indian cotton yarns. Double-singed to remove surface fuzz, giving a pure matte luxury finish.
               </p>
             </div>
 
-            {/* Countdown Digits */}
-            <div className="flex items-center space-x-3 sm:space-x-4">
-              <div className="p-3 sm:p-4 rounded-lg bg-black/60 border border-zinc-700 text-center min-w-[70px]">
-                <span className="font-mono font-black text-2xl sm:text-3xl text-[#C6FF00]">
-                  {String(timeLeft.days).padStart(2, '0')}
-                </span>
-                <span className="block text-[10px] font-mono text-zinc-400 uppercase tracking-wider">Days</span>
-              </div>
-              <span className="font-mono font-bold text-xl text-zinc-600">:</span>
-              <div className="p-3 sm:p-4 rounded-lg bg-black/60 border border-zinc-700 text-center min-w-[70px]">
-                <span className="font-mono font-black text-2xl sm:text-3xl text-white">
-                  {String(timeLeft.hours).padStart(2, '0')}
-                </span>
-                <span className="block text-[10px] font-mono text-zinc-400 uppercase tracking-wider">Hours</span>
-              </div>
-              <span className="font-mono font-bold text-xl text-zinc-600">:</span>
-              <div className="p-3 sm:p-4 rounded-lg bg-black/60 border border-zinc-700 text-center min-w-[70px]">
-                <span className="font-mono font-black text-2xl sm:text-3xl text-[#C6FF00]">
-                  {String(timeLeft.minutes).padStart(2, '0')}
-                </span>
-                <span className="block text-[10px] font-mono text-zinc-400 uppercase tracking-wider">Mins</span>
-              </div>
-              <span className="font-mono font-bold text-xl text-zinc-600">:</span>
-              <div className="p-3 sm:p-4 rounded-lg bg-black/60 border border-zinc-700 text-center min-w-[70px]">
-                <span className="font-mono font-black text-2xl sm:text-3xl text-white">
-                  {String(timeLeft.seconds).padStart(2, '0')}
-                </span>
-                <span className="block text-[10px] font-mono text-zinc-400 uppercase tracking-wider">Secs</span>
-              </div>
+            <div className="p-5 border border-white/10 bg-black/40 space-y-2">
+              <span className="text-[#C6FF00] font-bold text-sm block">02 // WEIGHT</span>
+              <h4 className="font-display font-black text-base text-white uppercase">280 - 310 GSM French Terry</h4>
+              <p className="text-zinc-400 leading-relaxed text-[11px]">
+                Heavyweight knit with tight loopback underside for exceptional airflow in tropical climates without body clinging.
+              </p>
             </div>
 
-            <button
-              onClick={() => navigateTo('new-arrivals')}
-              className="px-6 py-3 rounded bg-white hover:bg-[#C6FF00] hover:text-black text-black font-extrabold text-xs uppercase font-mono tracking-wider transition-colors shadow-lg"
-            >
-              Notify Me On Drop
-            </button>
+            <div className="p-5 border border-white/10 bg-black/40 space-y-2">
+              <span className="text-[#C6FF00] font-bold text-sm block">03 // COLLAR</span>
+              <h4 className="font-display font-black text-base text-white uppercase">Anti-Sag 1.25" Ribbing</h4>
+              <p className="text-zinc-400 leading-relaxed text-[11px]">
+                Reinforced with 4% Lycra elastane and twin-needle edge-stitching. Guaranteed zero bacon-neck roll after washing.
+              </p>
+            </div>
+
+            <div className="p-5 border border-white/10 bg-black/40 space-y-2">
+              <span className="text-[#C6FF00] font-bold text-sm block">04 // SILHOUETTE</span>
+              <h4 className="font-display font-black text-base text-white uppercase">Drop-Shoulder Boxy Cut</h4>
+              <p className="text-zinc-400 leading-relaxed text-[11px]">
+                Engineered geometry by Raj Solanki. Elongated sleeves, structured drape, and relaxed torso width.
+              </p>
+            </div>
+
           </div>
+
         </div>
+
       </section>
 
 
-      {/* 3. TRENDING NOW SECTION */}
+      {/* 3. TRENDING STREET SILHOUETTES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-4 border-b border-zinc-800">
+        
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-white/10 pb-4 mb-8 gap-2">
           <div>
-            <div className="flex items-center space-x-2 text-xs font-mono font-black text-[#C6FF00] uppercase tracking-widest mb-1">
-              <TrendingUp className="w-4 h-4" />
-              <span>CURRENT STREET ROTATION</span>
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-4xl uppercase tracking-tight text-white">
-              {t('trendingNowTitle')}
+            <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+              [ 01 // ROTATION ]
+            </span>
+            <h2 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase leading-none mt-1">
+              TRENDING SILHOUETTES
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1 font-mono">
-              {t('trendingNowSubtitle')}
-            </p>
           </div>
           <button
             onClick={() => navigateTo('shop')}
-            className="mt-4 md:mt-0 text-xs font-mono font-bold uppercase tracking-wider text-[#C6FF00] hover:underline flex items-center space-x-1"
+            className="text-xs font-mono font-bold uppercase tracking-widest text-[#C6FF00] hover:underline flex items-center space-x-1"
           >
-            <span>View All Trending ({trendingProducts.length})</span>
+            <span>VIEW COMPLETE CATALOG</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {trendingProducts.slice(0, 4).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
+
       </section>
 
 
-      {/* 4. SHOP BY CATEGORY */}
+      {/* 4. ASYMMETRICAL RUNWAY CAPSULE SPOTLIGHT */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-mono font-bold text-[#C6FF00] uppercase tracking-widest">
-            FIND YOUR SILHOUETTE
+        
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          
+          {/* Large Vertical Hero Card (7 Cols) */}
+          <div 
+            onClick={() => navigateTo('product-detail', vaultProduct)}
+            className="lg:col-span-7 relative group cursor-pointer overflow-hidden border border-white/10 bg-[#111111] min-h-[500px] sm:min-h-[640px] flex flex-col justify-between p-6 sm:p-10"
+          >
+            <img
+              src={vaultProduct.images[0]}
+              alt={vaultProduct.name}
+              className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 filter brightness-90 group-hover:brightness-100"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+
+            {/* Top Tag */}
+            <div className="relative z-10 flex items-center justify-between">
+              <span className="px-3 py-1 bg-[#C6FF00] text-black font-mono font-black text-xs uppercase tracking-widest">
+                NUMBERED VAULT PIECE
+              </span>
+              <span className="text-xs font-mono text-zinc-300 bg-black/60 px-2.5 py-1 backdrop-blur-md border border-white/15">
+                BATCH #{vaultProduct.batchNumber || "04/500"}
+              </span>
+            </div>
+
+            {/* Bottom Meta */}
+            <div className="relative z-10 space-y-3">
+              <div className="text-xs font-mono text-[#C6FF00] uppercase tracking-widest font-bold">
+                {vaultProduct.gsm} // {vaultProduct.fit}
+              </div>
+              <h3 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider leading-none uppercase">
+                {vaultProduct.name}
+              </h3>
+              <p className="text-xs sm:text-sm font-mono text-zinc-300 max-w-lg line-clamp-2">
+                {vaultProduct.description}
+              </p>
+              <div className="pt-2 flex items-center space-x-4">
+                <span className="font-mono text-2xl font-black text-[#C6FF00]">
+                  ₹{vaultProduct.price.toLocaleString('en-IN')}
+                </span>
+                <span className="px-4 py-2 bg-white text-black font-mono font-bold text-xs uppercase tracking-wider group-hover:bg-[#C6FF00] transition-colors">
+                  SECURE GRAIL →
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Stack (5 Cols) */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+            
+            <div className="border border-white/10 bg-[#121212] p-6 space-y-4">
+              <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-bold">
+                [ CAPSULE STORY ]
+              </span>
+              <h3 className="font-bebas text-3xl sm:text-4xl text-white tracking-wider uppercase leading-none">
+                THE SHINJUKU NOIR SERIES
+              </h3>
+              <p className="text-xs font-mono text-zinc-400 leading-relaxed">
+                Shot on 35mm film across the wet asphalt streets of Tokyo after 2:00 AM. Distorted rubberized typography, high-voltage electric lime tags, and raw overlocking seams.
+              </p>
+              <div className="pt-2 text-xs font-mono text-zinc-500">
+                CURATED BY FOUNDER <strong className="text-white">RAJ SOLANKI</strong>
+              </div>
+            </div>
+
+            {/* Lookbook Product Preview */}
+            <div className="grid grid-cols-2 gap-4">
+              {products.slice(2, 4).map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* 5. SHOP BY SILHOUETTE CATEGORIES */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div className="border-b border-white/10 pb-4 mb-8">
+          <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+            [ 02 // ARCHIVE ]
           </span>
-          <h2 className="font-display font-black text-3xl sm:text-4xl uppercase tracking-tight text-white mt-1">
-            {t('shopByCategoryTitle')}
+          <h2 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase leading-none mt-1">
+            EXPLORE BY SILHOUETTE
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 font-mono">
-            Engineered weights, tailored cuts, and graphic treatments for every vibe.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -255,289 +383,149 @@ export const Home = () => {
                 setSelectedCategory(cat.id);
                 navigateTo('shop');
               }}
-              className="group relative h-80 rounded-xl overflow-hidden cursor-pointer border border-[#272727] hover:border-[#C6FF00] transition-all duration-500 shadow-xl"
+              className="group relative h-80 overflow-hidden cursor-pointer border border-white/10 bg-[#111111]"
             >
               <img
                 src={cat.image}
                 alt={cat.name}
-                className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-110 filter brightness-[0.55] group-hover:brightness-[0.7]"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 filter brightness-[0.6] group-hover:brightness-[0.8]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
 
               <div className="absolute inset-0 p-6 flex flex-col justify-between">
-                <span className="inline-block px-2.5 py-1 text-[10px] font-mono font-black uppercase tracking-wider bg-black/80 text-[#C6FF00] border border-[#C6FF00]/40 rounded self-start">
-                  {cat.count} GRAILS
+                <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-bold">
+                  {cat.count} AVAILABLE SILHOUETTES
                 </span>
 
                 <div>
-                  <h3 className="font-display font-black text-2xl text-white uppercase tracking-tight group-hover:text-[#C6FF00] transition-colors">
+                  <h3 className="font-bebas text-3xl sm:text-4xl text-white tracking-wider uppercase group-hover:text-[#C6FF00] transition-colors leading-none">
                     {cat.name}
                   </h3>
-                  <div className="flex items-center space-x-2 text-xs font-mono text-zinc-300 mt-2">
-                    <span>Explore Silhouette</span>
-                    <ArrowRight className="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform text-[#C6FF00]" />
+                  <div className="flex items-center space-x-1.5 text-xs font-mono text-zinc-300 mt-2">
+                    <span>EXPLORE CATEGORY</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#C6FF00] group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
+
       </section>
 
 
-      {/* 5. LIMITED EDITION VAULT SPOTLIGHT */}
+      {/* 6. BEST SELLERS LINEUP */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-2xl overflow-hidden bg-[#151515] border-2 border-[#C6FF00]/60 p-6 sm:p-10 lg:p-12 box-lime-border">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-            
-            {/* Visual preview */}
-            <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-black border border-white/10 group">
-              <img
-                src={limitedEditionProduct.images[0]}
-                alt={limitedEditionProduct.name}
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-              <div className="absolute top-4 left-4">
-                <span className="px-3 py-1 text-xs font-mono font-black uppercase tracking-wider bg-[#C6FF00] text-black rounded shadow-lg">
-                  NUMBERED VAULT DROP
-                </span>
-              </div>
-              <div className="absolute bottom-4 right-4 bg-black/80 backdrop-blur-md px-3 py-1.5 rounded border border-white/20 text-xs font-mono text-zinc-300">
-                BATCH #{limitedEditionProduct.batchNumber || "04/500"}
-              </div>
-            </div>
-
-            {/* Editorial Copy & Buy */}
-            <div className="space-y-6">
-              <div>
-                <span className="text-xs font-mono font-black text-[#C6FF00] uppercase tracking-widest">
-                  ATELIER LIMITED RUN
-                </span>
-                <h2 className="font-display font-black text-3xl sm:text-5xl uppercase tracking-tight text-white mt-2 leading-none">
-                  {limitedEditionProduct.name}
-                </h2>
-                <div className="flex items-center space-x-3 mt-4">
-                  <span className="text-3xl font-black text-[#C6FF00] font-mono">
-                    ₹{limitedEditionProduct.price.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-sm font-mono text-zinc-500 line-through">
-                    ₹{limitedEditionProduct.originalPrice.toLocaleString('en-IN')}
-                  </span>
-                  <span className="px-2 py-0.5 text-xs font-mono bg-red-600 text-white rounded">
-                    {limitedEditionProduct.discount}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-sm text-zinc-300 leading-relaxed font-sans">
-                {limitedEditionProduct.description}
-              </p>
-
-              <div className="grid grid-cols-2 gap-4 text-xs font-mono p-4 rounded-lg bg-[#1D1D1D] border border-zinc-800">
-                <div>
-                  <span className="text-zinc-500 block">WEIGHT SPEC</span>
-                  <strong className="text-white text-sm">{limitedEditionProduct.gsm}</strong>
-                </div>
-                <div>
-                  <span className="text-zinc-500 block">STOCK STATUS</span>
-                  <strong className="text-[#C6FF00] text-sm">Only {limitedEditionProduct.stock || 8} Units Left</strong>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-                <button
-                  onClick={() => navigateTo('product-detail', limitedEditionProduct)}
-                  className="px-8 py-4 rounded bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase tracking-widest flex items-center justify-center space-x-2 transition-all shadow-xl shadow-[#C6FF00]/30"
-                >
-                  <Zap className="w-4 h-4 fill-black/20" />
-                  <span>Secure Vault Edition</span>
-                </button>
-                <button
-                  onClick={() => navigateTo('collections')}
-                  className="px-6 py-4 rounded bg-[#1D1D1D] hover:bg-[#252525] text-white border border-zinc-700 text-xs font-mono uppercase tracking-wider transition-colors"
-                >
-                  View Lookbook
-                </button>
-              </div>
-
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-
-      {/* 6. BEST SELLERS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-4 border-b border-zinc-800">
+        
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-white/10 pb-4 mb-8 gap-2">
           <div>
-            <div className="flex items-center space-x-2 text-xs font-mono font-black text-[#C6FF00] uppercase tracking-widest mb-1">
-              <Star className="w-4 h-4 fill-[#C6FF00]" />
-              <span>COMMUNITY FAVORITES</span>
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-4xl uppercase tracking-tight text-white">
-              {t('bestSellersTitle')}
+            <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+              [ 03 // COMMUNITY GRAILS ]
+            </span>
+            <h2 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase leading-none mt-1">
+              BEST SELLERS
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1 font-mono">
-              {t('bestSellersSubtitle')}
-            </p>
           </div>
           <button
             onClick={() => navigateTo('shop')}
-            className="mt-4 md:mt-0 text-xs font-mono font-bold uppercase tracking-wider text-[#C6FF00] hover:underline flex items-center space-x-1"
+            className="text-xs font-mono font-bold uppercase tracking-widest text-[#C6FF00] hover:underline flex items-center space-x-1"
           >
-            <span>Browse All Best Sellers ({bestSellerProducts.length})</span>
+            <span>VIEW ALL ({bestSellerProducts.length})</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {bestSellerProducts.slice(0, 4).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
+
       </section>
 
 
-      {/* 7. FEATURED EDITORIAL LOOKBOOK */}
+      {/* 7. AUTHENTIC STREET REVIEWS (BRUTALIST TYPOGRAPHIC VOICES) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-mono font-bold text-[#C6FF00] uppercase tracking-widest">
-            EDITORIAL RUNWAY
+        
+        <div className="border-b border-white/10 pb-4 mb-8">
+          <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+            [ 04 // VERIFIED TESTIMONIALS ]
           </span>
-          <h2 className="font-display font-black text-3xl sm:text-4xl uppercase tracking-tight text-white mt-1">
-            {t('featuredCollectionTitle')}
+          <h2 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase leading-none mt-1">
+            VOICES FROM THE STREET
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 font-mono">
-            Captured on the streets of Mumbai, Delhi, and Shinjuku.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {editorialCollections.map((col) => (
-            <div
-              key={col.id}
-              onClick={() => navigateTo('collections')}
-              className="group relative h-96 rounded-xl overflow-hidden cursor-pointer border border-zinc-800 hover:border-[#C6FF00] transition-all"
-            >
-              <img
-                src={col.image}
-                alt={col.title}
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 filter brightness-[0.6] group-hover:brightness-[0.75]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-
-              <div className="absolute inset-0 p-6 flex flex-col justify-between">
-                <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-bold">
-                  {col.season}
-                </span>
-
-                <div>
-                  <h3 className="font-display font-black text-2xl text-white uppercase tracking-tight leading-tight group-hover:text-[#C6FF00] transition-colors">
-                    {col.title}
-                  </h3>
-                  <p className="text-xs text-zinc-300 font-mono mt-2 line-clamp-2">
-                    {col.tagline}
-                  </p>
-                  <div className="flex items-center space-x-2 text-xs font-mono font-bold text-white mt-4">
-                    <span>DISCOVER DROP</span>
-                    <ArrowRight className="w-4 h-4 text-[#C6FF00] group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-
-      {/* 8. CUSTOMER REVIEWS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-mono font-bold text-[#C6FF00] uppercase tracking-widest">
-            AUTHENTIC STREET COMMUNITY
-          </span>
-          <h2 className="font-display font-black text-3xl sm:text-4xl uppercase tracking-tight text-white mt-1">
-            {t('customerReviewsTitle')}
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 font-mono">
-            {t('customerReviewsSubtitle')}
-          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {customerReviews.map((rev) => (
             <div
               key={rev.id}
-              className="p-6 rounded-xl bg-[#151515] border border-zinc-800 flex flex-col justify-between hover:border-zinc-700 transition-colors"
+              className="p-6 border border-white/10 bg-[#111111] flex flex-col justify-between space-y-6"
             >
-              <div>
-                <div className="flex items-center space-x-1 text-[#C6FF00] mb-3">
+              <div className="space-y-3">
+                <div className="flex items-center space-x-1 text-[#C6FF00]">
                   {[...Array(rev.rating)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[#C6FF00]" />
+                    <Star key={i} className="w-3.5 h-3.5 fill-[#C6FF00]" />
                   ))}
                 </div>
-                <h4 className="font-display font-bold text-sm text-white mb-2 leading-snug">
+                <h4 className="font-bebas text-xl text-white tracking-wide uppercase leading-tight">
                   "{rev.title}"
                 </h4>
-                <p className="text-xs text-zinc-400 leading-relaxed font-sans mb-4">
+                <p className="text-xs font-mono text-zinc-400 leading-relaxed">
                   {rev.review}
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-zinc-800/80 text-xs font-mono">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">{rev.author}</span>
-                  <span className="text-zinc-500 text-[10px]">{rev.date}</span>
-                </div>
-                <div className="text-[11px] text-zinc-400 mt-0.5">{rev.city}</div>
-                <div className="flex items-center space-x-1 text-[10px] text-emerald-400 mt-1">
-                  <CheckCircle className="w-3 h-3" />
-                  <span>Verified Street Buyer</span>
-                </div>
+              <div className="pt-4 border-t border-white/10 text-xs font-mono">
+                <div className="font-bold text-white">{rev.author}</div>
+                <div className="text-zinc-500 text-[11px]">{rev.city}</div>
+                <div className="text-[10px] text-[#C6FF00] mt-1">● Verified Streetwear Buyer</div>
               </div>
             </div>
           ))}
         </div>
+
       </section>
 
 
-      {/* 9. NEWSLETTER / UNDERGROUND CLUB */}
+      {/* 8. UNDERGROUND CLUB NEWSLETTER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#121212] via-[#1D1D1D] to-[#0A0A0A] border border-[#2B2B2B] p-8 sm:p-14 text-center">
+        
+        <div className="border border-white/10 bg-[#111111] p-8 sm:p-14 text-center">
           <div className="max-w-2xl mx-auto space-y-4">
-            <span className="inline-block px-3 py-1 rounded-full bg-[#C6FF00]/10 border border-[#C6FF00]/30 text-[#C6FF00] font-mono text-xs font-bold uppercase tracking-widest">
-              SECRET ACCESS CODES
+            <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+              [ VIP SECRET ACCESS ]
             </span>
-            <h2 className="font-display font-black text-3xl sm:text-5xl uppercase tracking-tight text-white leading-none">
-              {t('newsletterTitle')}
+            <h2 className="font-bebas text-5xl sm:text-7xl text-white tracking-tight uppercase leading-none">
+              JOIN THE UNDERGROUND
             </h2>
-            <p className="text-sm text-zinc-400 font-mono">
-              {t('newsletterSubtitle')}
+            <p className="text-xs sm:text-sm font-mono text-zinc-400 max-w-lg mx-auto">
+              Members get secret early drop access codes + instant 15% discount code applied at checkout.
             </p>
 
-            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 pt-4 max-w-md mx-auto">
+            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2 pt-4 max-w-md mx-auto">
               <input
                 type="email"
                 required
-                placeholder={t('emailPlaceholder')}
+                placeholder="ENTER EMAIL ADDRESS..."
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
-                className="flex-1 bg-black/60 border border-zinc-700 px-4 py-3.5 text-xs font-mono rounded text-white focus:outline-none focus:border-[#C6FF00] placeholder-zinc-500"
+                className="flex-1 bg-black border border-white/20 px-4 py-3.5 text-xs font-mono rounded-none text-white focus:outline-none focus:border-[#C6FF00] placeholder-zinc-600"
               />
               <button
                 type="submit"
-                className="px-6 py-3.5 bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase font-mono tracking-wider rounded transition-colors shadow-lg shadow-[#C6FF00]/20"
+                className="px-6 py-3.5 bg-[#C6FF00] hover:bg-white text-black font-mono font-black text-xs uppercase tracking-widest transition-colors flex-shrink-0"
               >
-                {t('subscribeCTA')}
+                UNLOCK ACCESS
               </button>
             </form>
 
-            <p className="text-[10px] font-mono text-zinc-500 pt-2">
-              By joining, you agree to receive limited drop alerts from TEE AND TREND by Raj Solanki. Unsubscribe anytime.
-            </p>
+            <div className="text-[10px] font-mono text-zinc-600 pt-2">
+              CURATED BY RAJ SOLANKI • ZERO SPAM GUARANTEED
+            </div>
           </div>
         </div>
+
       </section>
 
     </div>

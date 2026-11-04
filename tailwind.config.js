@@ -31,9 +31,10 @@ export default {
         }
       },
       fontFamily: {
-        display: ['Syne', 'Space Grotesk', 'sans-serif'],
+        bebas: ['"Bebas Neue"', 'sans-serif'],
+        display: ['Syne', 'sans-serif'],
         sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        mono: ['"Space Grotesk"', '"JetBrains Mono"', 'monospace'],
       },
       animation: {
         'marquee': 'marquee 25s linear infinite',

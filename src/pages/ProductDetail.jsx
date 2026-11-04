@@ -7,13 +7,13 @@ import {
   Zap, 
   Ruler, 
   Truck, 
-  RotateCcw, 
   ShieldCheck, 
   ChevronDown, 
   ChevronUp, 
   Star,
-  CheckCircle,
-  Share2
+  Check,
+  Share2,
+  ArrowRight
 } from 'lucide-react';
 
 export const ProductDetail = () => {
@@ -26,20 +26,19 @@ export const ProductDetail = () => {
     setIsSizeGuideOpen, 
     setIsCheckoutOpen,
     navigateTo, 
-    theme,
-    t, 
+    theme, 
     showToast 
   } = useStore();
 
   if (!selectedProduct) {
     return (
       <div className="py-24 text-center max-w-md mx-auto space-y-4">
-        <h2 className="font-display font-bold text-2xl text-white">No Product Selected</h2>
+        <h2 className="font-bebas text-3xl text-white">NO PIECE SELECTED</h2>
         <button
           onClick={() => navigateTo('shop')}
-          className="px-6 py-2.5 bg-[#C6FF00] text-black font-extrabold text-xs uppercase font-mono rounded"
+          className="px-6 py-2.5 bg-[#C6FF00] text-black font-mono font-black text-xs uppercase"
         >
-          Browse Shop
+          Explore Shop
         </button>
       </div>
     );
@@ -51,8 +50,6 @@ export const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
   const [pincode, setPincode] = useState('');
   const [deliveryStatus, setDeliveryStatus] = useState(null);
-
-  // Accordion states
   const [openAccordion, setOpenAccordion] = useState('fabric');
 
   const isFavorited = isInWishlist(selectedProduct.id);
@@ -62,7 +59,7 @@ export const ProductDetail = () => {
     if (pincode.length === 6 && /^\d+$/.test(pincode)) {
       setDeliveryStatus({
         success: true,
-        message: `Express Delivery Available to ${pincode}! Estimated delivery: 2-3 Business Days. Fast Prepaid Express Dispatch.`
+        message: `Express Dispatch to ${pincode} available! Estimated delivery: 2-3 Business Days via BlueDart.`
       });
     } else {
       setDeliveryStatus({
@@ -76,7 +73,7 @@ export const ProductDetail = () => {
     addToCart(selectedProduct, selectedSize, selectedColor, quantity);
   };
 
-  const handleBuyNow = () => {
+  const handleInstantBuy = () => {
     addToCart(selectedProduct, selectedSize, selectedColor, quantity);
     setIsCheckoutOpen(true);
   };
@@ -92,39 +89,41 @@ export const ProductDetail = () => {
     .slice(0, 4);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-20">
       
-      {/* BREADCRUMB */}
-      <div className="flex items-center space-x-2 text-xs font-mono text-zinc-500">
-        <button onClick={() => navigateTo('home')} className="hover:text-white">Home</button>
+      {/* BREADCRUMB STRIP */}
+      <div className="flex items-center space-x-2 text-xs font-mono text-zinc-500 uppercase tracking-widest">
+        <button onClick={() => navigateTo('home')} className="hover:text-white">ATELIER</button>
         <span>/</span>
-        <button onClick={() => navigateTo('shop')} className="hover:text-white">Shop</button>
+        <button onClick={() => navigateTo('shop')} className="hover:text-white">ARCHIVE</button>
         <span>/</span>
-        <span className="text-zinc-300">{selectedProduct.category}</span>
+        <span className="text-zinc-400">{selectedProduct.category}</span>
         <span>/</span>
         <span className="text-[#C6FF00] truncate max-w-xs">{selectedProduct.name}</span>
       </div>
 
-      {/* MAIN PRODUCT ROW */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+      {/* SPLIT SCREEN LUXURY STREETWEAR LAYOUT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
         
-        {/* LEFT: IMAGE GALLERY (7 COLS) */}
+        {/* LEFT COLUMN: LARGE EDITORIAL IMAGE GALLERY (7 COLS) */}
         <div className="lg:col-span-7 space-y-4">
-          {/* Main high-res view */}
-          <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-black/40 border border-[#2B2B2B] shadow-2xl group">
+          
+          {/* Main Visual */}
+          <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#111111] border border-white/10 group">
             <img
               src={selectedProduct.images[activeImageIndex] || selectedProduct.images[0]}
               alt={selectedProduct.name}
-              className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+              className="w-full h-full object-cover object-center transition-all duration-700 group-hover:scale-105"
             />
+
             {/* Badges */}
             <div className="absolute top-4 left-4 flex flex-col space-y-2 z-10">
-              <span className="px-3 py-1 text-xs font-mono font-black tracking-wider bg-[#C6FF00] text-black rounded shadow">
+              <span className="px-3 py-1 text-xs font-mono font-black tracking-widest bg-[#C6FF00] text-black uppercase">
                 {selectedProduct.gsm}
               </span>
-              {selectedProduct.discount && (
-                <span className="px-3 py-1 text-xs font-mono font-bold bg-black/80 text-[#C6FF00] border border-[#C6FF00]/40 rounded backdrop-blur-md">
-                  {selectedProduct.discount}
+              {selectedProduct.isLimitedEdition && (
+                <span className="px-3 py-1 text-xs font-mono font-black tracking-widest bg-black text-[#C6FF00] border border-[#C6FF00]/40 uppercase">
+                  LIMITED VAULT
                 </span>
               )}
             </div>
@@ -141,31 +140,33 @@ export const ProductDetail = () => {
             </button>
           </div>
 
-          {/* Thumbnail reel */}
+          {/* Thumbnails Strip */}
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {selectedProduct.images.map((img, idx) => (
               <button
                 key={idx}
                 onClick={() => setActiveImageIndex(idx)}
-                className={`relative aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all ${
+                className={`relative aspect-[3/4] overflow-hidden border transition-all ${
                   activeImageIndex === idx
-                    ? 'border-[#C6FF00] scale-95 shadow-lg shadow-[#C6FF00]/20'
-                    : 'border-transparent opacity-60 hover:opacity-100'
+                    ? 'border-[#C6FF00] opacity-100'
+                    : 'border-white/10 opacity-50 hover:opacity-100'
                 }`}
               >
                 <img src={img} alt={`angle ${idx}`} className="w-full h-full object-cover" />
               </button>
             ))}
           </div>
+
         </div>
 
-        {/* RIGHT: SPECIFICATIONS & PURCHASING (5 COLS) */}
-        <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+        {/* RIGHT COLUMN: FLOATING PURCHASE TERMINAL (5 COLS - STICKY) */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-8">
           
           <div>
-            {/* CATEGORY & RATING */}
             <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2">
-              <span className="uppercase tracking-wider">{selectedProduct.category} // {selectedProduct.fit}</span>
+              <span className="uppercase tracking-widest text-[#C6FF00] font-bold">
+                BATCH // {selectedProduct.batchNumber || "04.26"}
+              </span>
               <div className="flex items-center space-x-1 text-[#C6FF00]">
                 <Star className="w-3.5 h-3.5 fill-[#C6FF00]" />
                 <span className="font-bold">{selectedProduct.rating}</span>
@@ -173,50 +174,49 @@ export const ProductDetail = () => {
               </div>
             </div>
 
-            {/* TITLE */}
-            <h1 className="font-display font-black text-2xl sm:text-4xl uppercase tracking-tight text-white leading-tight mb-3">
+            <h1 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase leading-none mb-3">
               {selectedProduct.name}
             </h1>
 
-            {/* PRICING */}
-            <div className="flex items-baseline space-x-4 mb-5">
-              <span className="text-3xl font-black text-[#C6FF00] font-mono">
+            <div className="flex items-baseline space-x-4 mb-4">
+              <span className="font-mono text-3xl font-black text-[#C6FF00]">
                 ₹{selectedProduct.price.toLocaleString('en-IN')}
               </span>
               {selectedProduct.originalPrice && (
-                <span className="text-base font-mono line-through text-zinc-500">
+                <span className="font-mono text-base line-through text-zinc-500">
                   ₹{selectedProduct.originalPrice.toLocaleString('en-IN')}
                 </span>
               )}
-              <span className="text-xs font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">
-                Inclusive of all taxes
-              </span>
+              {selectedProduct.discount && (
+                <span className="text-xs font-mono bg-white text-black px-2 py-0.5 font-bold uppercase">
+                  {selectedProduct.discount}
+                </span>
+              )}
             </div>
 
-            {/* DESCRIPTION */}
-            <p className="text-xs sm:text-sm text-zinc-300 font-sans leading-relaxed mb-6">
+            <p className="text-xs sm:text-sm font-mono text-zinc-300 leading-relaxed mb-6">
               {selectedProduct.description}
             </p>
 
-            {/* COLOR SELECTOR */}
+            {/* COLOR PALETTE */}
             {selectedProduct.colors && (
-              <div className="mb-6">
-                <div className="flex items-center justify-between text-xs font-mono mb-2">
-                  <span className="text-zinc-400 uppercase">COLOR PALETTE:</span>
-                  <span className="font-bold text-white">{selectedColor}</span>
+              <div className="mb-6 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-zinc-500 uppercase tracking-wider">COLOR:</span>
+                  <span className="font-bold text-white uppercase">{selectedColor}</span>
                 </div>
-                <div className="flex space-x-3">
+                <div className="flex space-x-2">
                   {selectedProduct.colors.map((c) => (
                     <button
                       key={c.name}
                       onClick={() => setSelectedColor(c.name)}
-                      className={`group flex items-center space-x-2 px-3 py-1.5 rounded-full border text-xs font-mono transition-all ${
+                      className={`flex items-center space-x-2 px-3 py-1.5 border text-xs font-mono uppercase tracking-wider transition-all ${
                         selectedColor === c.name
-                          ? 'border-[#C6FF00] bg-[#1D1D1D] text-white shadow-md'
-                          : 'border-zinc-800 bg-[#151515] text-zinc-400 hover:text-white'
+                          ? 'border-[#C6FF00] bg-white/10 text-white font-bold'
+                          : 'border-white/10 text-zinc-400 hover:text-white'
                       }`}
                     >
-                      <span className="w-3.5 h-3.5 rounded-full border border-black/40" style={{ backgroundColor: c.hex }} />
+                      <span className="w-3 h-3 rounded-full border border-black" style={{ backgroundColor: c.hex }} />
                       <span>{c.name}</span>
                     </button>
                   ))}
@@ -225,9 +225,9 @@ export const ProductDetail = () => {
             )}
 
             {/* SIZE SELECTOR WITH SIZE GUIDE */}
-            <div className="mb-6">
-              <div className="flex items-center justify-between text-xs font-mono mb-2">
-                <span className="text-zinc-400 uppercase">SELECT SIZE (OVERSIZED FIT):</span>
+            <div className="mb-6 space-y-2">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-zinc-500 uppercase tracking-wider">SELECT SIZE:</span>
                 <button
                   onClick={() => setIsSizeGuideOpen(true)}
                   className="text-[#C6FF00] hover:underline flex items-center space-x-1"
@@ -242,10 +242,10 @@ export const ProductDetail = () => {
                   <button
                     key={sz}
                     onClick={() => setSelectedSize(sz)}
-                    className={`py-3 rounded font-mono font-black text-xs uppercase transition-all ${
+                    className={`py-3 font-mono font-black text-xs uppercase transition-all ${
                       selectedSize === sz
-                        ? 'bg-[#C6FF00] text-black shadow-lg shadow-[#C6FF00]/20 scale-95'
-                        : 'bg-[#1D1D1D] text-zinc-300 border border-zinc-800 hover:border-zinc-600'
+                        ? 'bg-[#C6FF00] text-black shadow-lg shadow-[#C6FF00]/25'
+                        : 'bg-white/5 border border-white/15 text-zinc-300 hover:text-white hover:border-white/40'
                     }`}
                   >
                     {sz}
@@ -256,132 +256,111 @@ export const ProductDetail = () => {
 
             {/* QUANTITY & STOCK STATUS */}
             <div className="flex items-center space-x-4 mb-6">
-              <span className="text-xs font-mono text-zinc-400 uppercase">QTY:</span>
-              <div className="flex items-center border border-zinc-700 rounded bg-[#1D1D1D]">
+              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider">QTY:</span>
+              <div className="flex items-center border border-white/20 bg-black">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="px-3.5 py-1.5 text-sm text-zinc-300 hover:text-white"
+                  className="px-3.5 py-1 text-sm text-zinc-300 hover:text-white font-mono"
                 >
                   -
                 </button>
-                <span className="px-3 py-1.5 font-mono text-sm font-bold text-white">{quantity}</span>
+                <span className="px-3.5 py-1 font-mono text-sm font-bold text-white">{quantity}</span>
                 <button
                   onClick={() => setQuantity(quantity + 1)}
-                  className="px-3.5 py-1.5 text-sm text-zinc-300 hover:text-white"
+                  className="px-3.5 py-1 text-sm text-zinc-300 hover:text-white font-mono"
                 >
                   +
                 </button>
               </div>
-
-              <span className="text-xs font-mono text-emerald-400">
-                ● In Stock ({selectedProduct.stock || 12} units ready to dispatch)
+              <span className="text-xs font-mono text-[#C6FF00]">
+                ● In Stock ({selectedProduct.stock || 15} units ready to ship)
               </span>
             </div>
 
-            {/* ACTION BUTTONS (ADD TO CART + BUY NOW) */}
+            {/* ACTIONS */}
             <div className="space-y-3 pt-2">
               <button
                 onClick={handleAddToCart}
-                className="w-full py-4 px-6 rounded bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase tracking-widest flex items-center justify-center space-x-2 transition-all transform hover:-translate-y-0.5 shadow-xl shadow-[#C6FF00]/25"
+                className="w-full py-4 bg-[#C6FF00] hover:bg-white text-black font-mono font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center space-x-2 shadow-xl shadow-[#C6FF00]/20"
               >
-                <ShoppingBag className="w-4 h-4 fill-black/20" />
-                <span>Add to Bag • ₹{(selectedProduct.price * quantity).toLocaleString('en-IN')}</span>
+                <ShoppingBag className="w-4 h-4 fill-black" />
+                <span>ADD TO BAG • ₹{(selectedProduct.price * quantity).toLocaleString('en-IN')}</span>
               </button>
 
               <button
-                onClick={handleBuyNow}
-                className="w-full py-3.5 px-6 rounded bg-[#1D1D1D] hover:bg-[#252525] text-white border border-zinc-700 hover:border-[#C6FF00] font-extrabold text-xs uppercase font-mono tracking-widest flex items-center justify-center space-x-2 transition-colors"
+                onClick={handleInstantBuy}
+                className="w-full py-3.5 bg-white/5 hover:bg-white/10 text-white border border-white/20 hover:border-[#C6FF00] font-mono font-bold text-xs uppercase tracking-[0.2em] transition-colors flex items-center justify-center space-x-2"
               >
                 <Zap className="w-4 h-4 text-[#C6FF00]" />
-                <span>Instant Express Checkout</span>
+                <span>INSTANT EXPRESS CHECKOUT</span>
               </button>
             </div>
 
           </div>
 
-          {/* PINCODE DELIVERY CHECKER */}
-          <div className="p-4 rounded-xl bg-[#151515] border border-zinc-800 text-xs font-mono space-y-2 mt-4">
-            <div className="flex items-center space-x-2 text-zinc-300 font-bold">
+          {/* PINCODE EXPRESS DISPATCH CHECKER */}
+          <div className="p-4 border border-white/10 bg-[#111111] space-y-2 text-xs font-mono">
+            <div className="flex items-center space-x-2 text-zinc-300 font-bold uppercase text-[11px]">
               <Truck className="w-4 h-4 text-[#C6FF00]" />
-              <span>CHECK ESTIMATED DELIVERY DATE:</span>
+              <span>CHECK PINCODE DELIVERY DATE:</span>
             </div>
             <form onSubmit={handleCheckPincode} className="flex space-x-2">
               <input
                 type="text"
                 maxLength={6}
-                placeholder="Enter 6-digit Pincode (e.g. 400001)"
+                placeholder="6-DIGIT PINCODE (e.g. 400001)"
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value)}
-                className="flex-1 bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white text-xs font-mono focus:outline-none focus:border-[#C6FF00]"
+                className="flex-1 bg-black border border-white/20 px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-[#C6FF00]"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold rounded transition-colors"
+                className="px-4 py-2 bg-white text-black hover:bg-[#C6FF00] font-bold text-xs font-mono uppercase transition-colors"
               >
-                Check
+                CHECK
               </button>
             </form>
             {deliveryStatus && (
-              <p className={`text-[11px] pt-1 ${deliveryStatus.success ? 'text-emerald-400' : 'text-red-400'}`}>
+              <p className={`text-[11px] pt-1 ${deliveryStatus.success ? 'text-[#C6FF00]' : 'text-red-400'}`}>
                 {deliveryStatus.message}
               </p>
             )}
           </div>
 
-          {/* EXPANDABLE ACCORDIONS */}
-          <div className="border-t border-zinc-800 divide-y divide-zinc-800 text-xs font-mono pt-4">
+          {/* ACCORDIONS */}
+          <div className="border-t border-white/10 divide-y divide-white/10 text-xs font-mono pt-2">
             
-            {/* Fabric & Care */}
             <div className="py-3">
               <button
                 onClick={() => setOpenAccordion(openAccordion === 'fabric' ? '' : 'fabric')}
-                className="w-full flex justify-between items-center text-left font-bold text-white uppercase"
+                className="w-full flex justify-between items-center text-left font-bold text-white uppercase tracking-wider"
               >
-                <span>Fabric &amp; Heavyweight Specifications</span>
+                <span>Textile &amp; GSM Specifications</span>
                 {openAccordion === 'fabric' ? <ChevronUp className="w-4 h-4 text-[#C6FF00]" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {openAccordion === 'fabric' && (
-                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed">
+                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed text-[11px]">
                   <p>• <strong>Weight:</strong> {selectedProduct.gsm} with tight French Terry loopback interior.</p>
                   <p>• <strong>Yarn:</strong> 100% Super-Combed Compact Cotton, double-singed for fuzz-free surface.</p>
                   <p>• <strong>Collar:</strong> 1.25" Heavy 1x1 Ribbed elastane-infused neckline.</p>
-                  <p>• <strong>Washing:</strong> Machine wash cold inside-out. Do not iron directly on graphic print.</p>
+                  <p>• <strong>Washing:</strong> Machine wash cold inside-out. Do not iron directly on graphics.</p>
                 </div>
               )}
             </div>
 
-            {/* Shipping & Returns */}
             <div className="py-3">
               <button
                 onClick={() => setOpenAccordion(openAccordion === 'shipping' ? '' : 'shipping')}
-                className="w-full flex justify-between items-center text-left font-bold text-white uppercase"
+                className="w-full flex justify-between items-center text-left font-bold text-white uppercase tracking-wider"
               >
-                <span>Pan-India Shipping &amp; 7-Day Exchange</span>
+                <span>Express Shipping &amp; 7-Day Exchange</span>
                 {openAccordion === 'shipping' ? <ChevronUp className="w-4 h-4 text-[#C6FF00]" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {openAccordion === 'shipping' && (
-                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed">
+                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed text-[11px]">
                   <p>• Free express courier shipping across India on orders above ₹999.</p>
-                  <p>• Orders dispatched within 24 hours from Ahmedabad atelier.</p>
-                  <p>• Hassle-free 7-day doorstep size exchange or return guarantee.</p>
-                </div>
-              )}
-            </div>
-
-            {/* Streetwear Styling Tips */}
-            <div className="py-3">
-              <button
-                onClick={() => setOpenAccordion(openAccordion === 'styling' ? '' : 'styling')}
-                className="w-full flex justify-between items-center text-left font-bold text-white uppercase"
-              >
-                <span>Streetwear Styling Architecture</span>
-                {openAccordion === 'styling' ? <ChevronUp className="w-4 h-4 text-[#C6FF00]" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {openAccordion === 'styling' && (
-                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed">
-                  <p>• Pair with relaxed parachute pants or wide-leg distressed denim.</p>
-                  <p>• Layer over a contrasting white thermal long-sleeve for cold nights.</p>
-                  <p>• Ground the silhouette with chunky retro runners or skate sneakers.</p>
+                  <p>• Dispatched within 24 hours from Ahmedabad atelier.</p>
+                  <p>• Hassle-free 7-day doorstep size exchange guarantee.</p>
                 </div>
               )}
             </div>
@@ -392,26 +371,26 @@ export const ProductDetail = () => {
 
       </div>
 
-      {/* RELATED STREETWEAR GRAILS */}
-      <div className="pt-12 border-t border-zinc-800">
-        <div className="flex justify-between items-center mb-8">
+      {/* RELATED PIECES */}
+      <div className="pt-16 border-t border-white/10">
+        <div className="flex justify-between items-end mb-8">
           <div>
-            <span className="text-xs font-mono font-bold text-[#C6FF00] uppercase tracking-widest">
-              COMPLETE THE ROTATION
+            <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
+              [ COMPLETE THE STREETWEAR ROTATION ]
             </span>
-            <h3 className="font-display font-black text-2xl sm:text-3xl text-white uppercase tracking-tight mt-1">
+            <h3 className="font-bebas text-3xl sm:text-5xl text-white tracking-wider uppercase leading-none mt-1">
               YOU MIGHT ALSO LIKE
             </h3>
           </div>
           <button 
             onClick={() => navigateTo('shop')}
-            className="text-xs font-mono text-[#C6FF00] hover:underline"
+            className="text-xs font-mono text-[#C6FF00] hover:underline uppercase tracking-wider"
           >
-            Explore All Drops →
+            VIEW ALL GRAILS →
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {relatedProducts.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
