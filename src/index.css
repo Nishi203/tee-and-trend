@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-main: #090909;
+  --bg-secondary: #151515;
+  --bg-card: #1D1D1D;
+  --text-primary: #F5F5F5;
+  --text-secondary: #A1A1A1;
+  --accent-lime: #C6FF00;
+  --border-subtle: #262626;
+}
+
+html.light {
+  --bg-main: #FAFAF7;
+  --bg-secondary: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --text-primary: #111111;
+  --text-secondary: #777777;
+  --accent-lime: #C6FF00;
+  --border-subtle: #E8E8E3;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090909;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #FAFAF7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2A2A2A;
+  border-radius: 4px;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #D4D4CE;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C6FF00;
+}
+
+/* Streetwear Glow & Editorial Utilities */
+.text-lime-glow {
+  text-shadow: 0 0 20px rgba(198, 255, 0, 0.45);
+}
+
+.box-lime-glow {
+  box-shadow: 0 0 25px rgba(198, 255, 0, 0.2);
+}
+
+.box-lime-border {
+  border-color: #C6FF00;
+  box-shadow: inset 0 0 10px rgba(198, 255, 0, 0.15);
+}
+
+/* Streetwear Marquee Animation */
+@keyframes ticker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: 200%;
+  animation: ticker 28s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Glassmorphism */
+.glass-panel-dark {
+  background: rgba(21, 21, 21, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-light {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
