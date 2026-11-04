@@ -31,7 +31,7 @@ export const AnnouncementBar = () => {
             <ShieldCheck className="w-3.5 h-3.5 text-[#C6FF00]" />
             <span>ORIGINAL URBAN STREETWEAR BY RAJ SOLANKI</span>
             <span className="text-zinc-400">|</span>
-            <span>CASH ON DELIVERY &amp; ZERO-WAIT UPI AVAILABLE</span>
+            <span>INSTANT PREPAID UPI &amp; RAZORPAY VERIFIED</span>
           </span>
 
           {/* Repeat for seamless ticker loop */}

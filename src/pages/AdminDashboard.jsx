@@ -1011,7 +1011,7 @@ export const AdminDashboard = () => {
                 </div>
 
                 {/* PAYMENT METHOD TOGGLES */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
                   <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1019,7 +1019,7 @@ export const AdminDashboard = () => {
                       onChange={(e) => setSettingsForm({ ...settingsForm, enableUpiQr: e.target.checked })}
                       className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
                     />
-                    <span className="text-xs text-white font-bold">Dynamic UPI QR</span>
+                    <span className="text-xs text-white font-bold">Dynamic UPI QR (Pre-filled Amount)</span>
                   </label>
 
                   <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
@@ -1029,17 +1029,7 @@ export const AdminDashboard = () => {
                       onChange={(e) => setSettingsForm({ ...settingsForm, enableRazorpay: e.target.checked })}
                       className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
                     />
-                    <span className="text-xs text-white font-bold">Razorpay Gateway</span>
-                  </label>
-
-                  <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settingsForm.enableCod !== false}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, enableCod: e.target.checked })}
-                      className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
-                    />
-                    <span className="text-xs text-white font-bold">Cash on Delivery (COD)</span>
+                    <span className="text-xs text-white font-bold">Razorpay Automated Gateway</span>
                   </label>
                 </div>
               </div>

@@ -77,9 +77,10 @@ TEE AND TREND is a custom, modern urban streetwear brand inspired by high-end fa
   - Expandable specifications for **280+ GSM French Terry fabric**, wash care, and streetwear styling advice.
   - Related product recommendations.
 
-### 4. Streetwear Checkout Experience
-- Pan-India shipping address input.
-- Multiple payment gateways: Instant UPI (GPay/PhonePe), Cards, and Cash on Delivery (COD).
+### 4. Streetwear Checkout Experience (100% Prepaid)
+- Pan-India shipping address input with 6-digit pincode validation.
+- **Dynamic Pre-Filled UPI QR Code:** The QR code automatically locks the exact total amount (e.g. ₹950) so the customer never needs to enter the price manually.
+- **Razorpay Automated Gateway:** Complete card, net banking, and auto-verified UPI transactions.
 - Real-time order calculation with promo code discounts.
 - Dynamic order ID generation with celebratory **Confetti Animation**.
 

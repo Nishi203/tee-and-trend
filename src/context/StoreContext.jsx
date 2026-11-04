@@ -347,7 +347,7 @@ export const StoreProvider = ({ children }) => {
       items: cart.map(i => ({ name: i.name, size: i.size, qty: i.quantity, price: i.price })),
       total: cartTotal,
       paymentMethod: orderInfo.paymentMethod,
-      paymentStatus: orderInfo.paymentMethod.includes('COD') ? 'Pending COD' : 'Verified',
+      paymentStatus: orderInfo.paymentStatus || 'Verified',
       orderStatus: 'Processing',
       date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     };

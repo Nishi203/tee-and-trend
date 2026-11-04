@@ -199,8 +199,6 @@ app.post('/api/orders', (req, res) => {
   const orderId = `TT-ORD-${Math.floor(1000 + Math.random() * 9000)}`;
   const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  const isCOD = paymentMethod.includes('COD');
-
   const newOrder = {
     id: orderId,
     customer,
@@ -210,7 +208,7 @@ app.post('/api/orders', (req, res) => {
     items,
     total: Number(total),
     paymentMethod,
-    paymentStatus: isCOD ? 'Pending COD' : 'Verified',
+    paymentStatus: 'Verified',
     orderStatus: 'Processing',
     date: dateStr
   };
@@ -225,13 +223,15 @@ app.post('/api/orders', (req, res) => {
 
   // Create payment record
   const newPayment = {
-    refId: isCOD ? `COD-PEND-${Math.floor(1000 + Math.random() * 9000)}` : `UPI-IND-${Math.floor(100000 + Math.random() * 900000)}`,
+    refId: paymentMethod.toLowerCase().includes('razorpay') 
+      ? `RZP-${Math.floor(100000 + Math.random() * 900000)}` 
+      : `UPI-IND-${Math.floor(100000 + Math.random() * 900000)}`,
     orderId,
     customer,
     amount: Number(total),
     gateway: paymentMethod,
-    utr: isCOD ? 'PENDING_DELIVERY' : `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
-    status: isCOD ? 'Pending Delivery' : 'Verified',
+    utr: `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
+    status: 'Verified',
     time: 'Just now'
   };
 

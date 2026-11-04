@@ -62,7 +62,7 @@ export const ProductDetail = () => {
     if (pincode.length === 6 && /^\d+$/.test(pincode)) {
       setDeliveryStatus({
         success: true,
-        message: `Express Delivery Available to ${pincode}! Estimated delivery: 2-3 Business Days. Cash on Delivery supported.`
+        message: `Express Delivery Available to ${pincode}! Estimated delivery: 2-3 Business Days. Fast Prepaid Express Dispatch.`
       });
     } else {
       setDeliveryStatus({

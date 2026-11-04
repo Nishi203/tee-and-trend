@@ -35,7 +35,7 @@ export const CheckoutModal = () => {
 
   const [step, setStep] = useState('form'); // 'form' | 'success'
   const [orderId, setOrderId] = useState('');
-  const [paymentMode, setPaymentMode] = useState('upi_qr'); // 'upi_qr' | 'razorpay' | 'cod'
+  const [paymentMode, setPaymentMode] = useState('upi_qr'); // 'upi_qr' | 'razorpay'
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -146,7 +146,7 @@ export const CheckoutModal = () => {
     }, 1200);
   };
 
-  // Regular form submit (for Dynamic UPI QR or COD)
+  // Regular form submit (for Dynamic UPI QR)
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!formData.fullName || !formData.phone || !formData.address || !formData.pincode) {
@@ -164,9 +164,7 @@ export const CheckoutModal = () => {
       if (!proceed) return;
     }
 
-    const paymentLabel = paymentMode === 'upi_qr' 
-      ? `Dynamic UPI QR (UTR: ${utrNumber || 'Auto-Verifying'})` 
-      : 'Cash on Delivery (COD)';
+    const paymentLabel = `Dynamic UPI QR (UTR: ${utrNumber || 'Auto-Verifying'})`;
 
     const generatedId = placeOrder({
       ...formData,
@@ -388,52 +386,37 @@ export const CheckoutModal = () => {
                   <span>2. Choose Payment Channel</span>
                 </div>
 
-                {/* 3 PAYMENT SELECTOR TABS */}
-                <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+                {/* 2 PAYMENT SELECTOR TABS */}
+                <div className="grid grid-cols-2 gap-3 text-xs font-mono">
                   
                   {/* TAB 1: DYNAMIC UPI QR */}
                   <button
                     type="button"
                     onClick={() => setPaymentMode('upi_qr')}
-                    className={`p-3 rounded-lg border text-center transition-all flex flex-col items-center justify-center space-y-1 ${
+                    className={`p-3.5 rounded-lg border text-center transition-all flex flex-col items-center justify-center space-y-1 ${
                       paymentMode === 'upi_qr'
                         ? 'border-[#C6FF00] bg-[#1D1D1D] text-white shadow-lg shadow-[#C6FF00]/15'
                         : 'border-zinc-800 bg-[#121212] text-zinc-400 hover:text-white'
                     }`}
                   >
                     <QrCode className="w-5 h-5 text-[#C6FF00]" />
-                    <span className="font-bold text-[11px] leading-tight">Instant UPI QR</span>
-                    <span className="text-[9px] text-[#C6FF00] font-black">PRE-FILLED ₹{cartTotal}</span>
+                    <span className="font-bold text-xs leading-tight">Instant Dynamic UPI QR</span>
+                    <span className="text-[10px] text-[#C6FF00] font-black">PRE-FILLED ₹{cartTotal}</span>
                   </button>
 
                   {/* TAB 2: RAZORPAY GATEWAY */}
                   <button
                     type="button"
                     onClick={() => setPaymentMode('razorpay')}
-                    className={`p-3 rounded-lg border text-center transition-all flex flex-col items-center justify-center space-y-1 ${
+                    className={`p-3.5 rounded-lg border text-center transition-all flex flex-col items-center justify-center space-y-1 ${
                       paymentMode === 'razorpay'
                         ? 'border-[#C6FF00] bg-[#1D1D1D] text-white shadow-lg shadow-[#C6FF00]/15'
                         : 'border-zinc-800 bg-[#121212] text-zinc-400 hover:text-white'
                     }`}
                   >
                     <CreditCard className="w-5 h-5 text-[#C6FF00]" />
-                    <span className="font-bold text-[11px] leading-tight">Razorpay</span>
-                    <span className="text-[9px] text-zinc-400">Cards / Netbanking</span>
-                  </button>
-
-                  {/* TAB 3: COD */}
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMode('cod')}
-                    className={`p-3 rounded-lg border text-center transition-all flex flex-col items-center justify-center space-y-1 ${
-                      paymentMode === 'cod'
-                        ? 'border-[#C6FF00] bg-[#1D1D1D] text-white shadow-lg shadow-[#C6FF00]/15'
-                        : 'border-zinc-800 bg-[#121212] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    <Banknote className="w-5 h-5 text-[#C6FF00]" />
-                    <span className="font-bold text-[11px] leading-tight">Cash On Delivery</span>
-                    <span className="text-[9px] text-zinc-400">Pay at Doorstep</span>
+                    <span className="font-bold text-xs leading-tight">Razorpay Gateway</span>
+                    <span className="text-[10px] text-zinc-400">Cards / NetBanking / UPI</span>
                   </button>
 
                 </div>
@@ -582,35 +565,6 @@ export const CheckoutModal = () => {
                     <div className="text-[10px] text-zinc-500 text-center">
                       🔒 256-Bit SSL Encrypted. Auto-verifies immediately without entering any UTR.
                     </div>
-                  </div>
-                )}
-
-
-                {/* ================= PAYMENT MODE 3: CASH ON DELIVERY ================= */}
-                {paymentMode === 'cod' && (
-                  <div className="p-5 rounded-xl bg-[#111111] border border-zinc-800 space-y-4 text-xs font-mono">
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2 text-white font-bold text-sm">
-                        <Banknote className="w-4 h-4 text-[#C6FF00]" />
-                        <span>Cash on Delivery (COD)</span>
-                      </div>
-                      <p className="text-zinc-400 text-xs leading-relaxed">
-                        Pay ₹{cartTotal.toLocaleString('en-IN')} in cash or via mobile UPI to the BlueDart / Delhivery courier partner when your parcel arrives at your doorstep.
-                      </p>
-                    </div>
-
-                    <div className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-emerald-400 text-[11px] space-y-1">
-                      <div className="font-bold">✓ Doorstep Verification Available</div>
-                      <div>Zero advance payment required. Courier will call prior to delivery.</div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-3.5 rounded bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase font-mono tracking-wider transition-colors shadow-lg shadow-[#C6FF00]/20 flex items-center justify-center space-x-2"
-                    >
-                      <span>Place Cash on Delivery Order (₹{cartTotal})</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
                   </div>
                 )}
 

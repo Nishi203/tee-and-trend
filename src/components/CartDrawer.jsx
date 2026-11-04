@@ -249,7 +249,7 @@ export const CartDrawer = () => {
                   <span>256-Bit SSL Encrypted</span>
                 </span>
                 <span>•</span>
-                <span>UPI / Cards / COD</span>
+                <span>Dynamic UPI / Razorpay Cards</span>
               </div>
 
             </div>
