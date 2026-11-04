@@ -3,17 +3,20 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { 
   Heart, 
-  ShoppingBag, 
+  ShoppingCart, 
   Zap, 
   Ruler, 
   Truck, 
   ShieldCheck, 
-  ChevronDown, 
-  ChevronUp, 
   Star,
   Check,
   Share2,
-  ArrowRight
+  ChevronRight,
+  RotateCcw,
+  Tag,
+  CreditCard,
+  QrCode,
+  MapPin
 } from 'lucide-react';
 
 export const ProductDetail = () => {
@@ -25,18 +28,19 @@ export const ProductDetail = () => {
     isInWishlist, 
     setIsSizeGuideOpen, 
     setIsCheckoutOpen,
+    customerUser,
+    requireCustomerGoogleAuth,
     navigateTo, 
-    theme, 
     showToast 
   } = useStore();
 
   if (!selectedProduct) {
     return (
       <div className="py-24 text-center max-w-md mx-auto space-y-4">
-        <h2 className="font-bebas text-3xl text-white">NO PIECE SELECTED</h2>
+        <h2 className="text-2xl font-bold text-gray-900">No Product Selected</h2>
         <button
           onClick={() => navigateTo('shop')}
-          className="px-6 py-2.5 bg-[#C6FF00] text-black font-mono font-black text-xs uppercase"
+          className="px-6 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-sm"
         >
           Explore Shop
         </button>
@@ -45,358 +49,373 @@ export const ProductDetail = () => {
   }
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState(selectedProduct.sizes[0] || 'L');
-  const [selectedColor, setSelectedColor] = useState(selectedProduct.colors[0]?.name || 'Standard');
-  const [quantity, setQuantity] = useState(1);
-  const [pincode, setPincode] = useState('');
-  const [deliveryStatus, setDeliveryStatus] = useState(null);
-  const [openAccordion, setOpenAccordion] = useState('fabric');
+  const [selectedSize, setSelectedSize] = useState(selectedProduct.sizes?.[0] || 'L');
+  const [selectedColor, setSelectedColor] = useState(selectedProduct.colors?.[0]?.name || 'Standard');
+  const [pincode, setPincode] = useState('380054');
+  const [pincodeChecked, setPincodeChecked] = useState(true);
+  const [pincodeMessage, setPincodeMessage] = useState('Free Delivery by Tomorrow, 5 PM to 380054');
 
   const isFavorited = isInWishlist(selectedProduct.id);
 
   const handleCheckPincode = (e) => {
     e.preventDefault();
     if (pincode.length === 6 && /^\d+$/.test(pincode)) {
-      setDeliveryStatus({
-        success: true,
-        message: `Express Dispatch to ${pincode} available! Estimated delivery: 2-3 Business Days via BlueDart.`
-      });
+      setPincodeChecked(true);
+      setPincodeMessage(`Free Delivery by Tomorrow, 5 PM to ${pincode} via Express Dispatch`);
+      showToast(`Pincode ${pincode} is serviceable!`, 'success');
     } else {
-      setDeliveryStatus({
-        success: false,
-        message: "Please enter a valid 6-digit Indian Postal Pincode."
-      });
+      setPincodeChecked(false);
+      setPincodeMessage('Please enter a valid 6-digit Indian Postal Pincode.');
     }
   };
 
   const handleAddToCart = () => {
-    addToCart(selectedProduct, selectedSize, selectedColor, quantity);
+    addToCart(selectedProduct, selectedSize, selectedColor, 1);
   };
 
   const handleInstantBuy = () => {
-    addToCart(selectedProduct, selectedSize, selectedColor, quantity);
+    addToCart(selectedProduct, selectedSize, selectedColor, 1);
+    
+    // Check Customer Google Auth
+    if (!customerUser) {
+      requireCustomerGoogleAuth(() => {
+        setIsCheckoutOpen(true);
+      });
+      return;
+    }
+    
     setIsCheckoutOpen(true);
   };
 
   const handleShare = () => {
     navigator.clipboard?.writeText(window.location.href);
-    showToast("Product link copied to clipboard!", "success");
+    showToast('Product link copied to clipboard!', 'success');
   };
 
   const relatedProducts = products
-    .filter(p => p.id !== selectedProduct.id && p.category === selectedProduct.category)
-    .concat(products.filter(p => p.id !== selectedProduct.id))
+    .filter(p => p.id !== selectedProduct.id)
     .slice(0, 4);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-20">
-      
-      {/* BREADCRUMB STRIP */}
-      <div className="flex items-center space-x-2 text-xs font-mono text-zinc-500 uppercase tracking-widest">
-        <button onClick={() => navigateTo('home')} className="hover:text-white">ATELIER</button>
-        <span>/</span>
-        <button onClick={() => navigateTo('shop')} className="hover:text-white">ARCHIVE</button>
-        <span>/</span>
-        <span className="text-zinc-400">{selectedProduct.category}</span>
-        <span>/</span>
-        <span className="text-[#C6FF00] truncate max-w-xs">{selectedProduct.name}</span>
-      </div>
-
-      {/* SPLIT SCREEN LUXURY STREETWEAR LAYOUT */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+    <div className="bg-[#F1F2F4] min-h-screen py-5">
+      <div className="max-w-7xl mx-auto px-4 space-y-6">
         
-        {/* LEFT COLUMN: LARGE EDITORIAL IMAGE GALLERY (7 COLS) */}
-        <div className="lg:col-span-7 space-y-4">
-          
-          {/* Main Visual */}
-          <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#111111] border border-white/10 group">
-            <img
-              src={selectedProduct.images[activeImageIndex] || selectedProduct.images[0]}
-              alt={selectedProduct.name}
-              className="w-full h-full object-cover object-center transition-all duration-700 group-hover:scale-105"
-            />
-
-            {/* Badges */}
-            <div className="absolute top-4 left-4 flex flex-col space-y-2 z-10">
-              <span className="px-3 py-1 text-xs font-mono font-black tracking-widest bg-[#C6FF00] text-black uppercase">
-                {selectedProduct.gsm}
-              </span>
-              {selectedProduct.isLimitedEdition && (
-                <span className="px-3 py-1 text-xs font-mono font-black tracking-widest bg-black text-[#C6FF00] border border-[#C6FF00]/40 uppercase">
-                  LIMITED VAULT
-                </span>
-              )}
-            </div>
-
-            <button
-              onClick={() => toggleWishlist(selectedProduct.id)}
-              className={`absolute top-4 right-4 p-3 rounded-full backdrop-blur-md transition-all z-10 ${
-                isFavorited
-                  ? 'bg-[#C6FF00] text-black shadow-lg shadow-[#C6FF00]/40'
-                  : 'bg-black/60 hover:bg-black text-white hover:text-[#C6FF00]'
-              }`}
-            >
-              <Heart className={`w-5 h-5 ${isFavorited ? 'fill-black' : ''}`} />
-            </button>
-          </div>
-
-          {/* Thumbnails Strip */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-            {selectedProduct.images.map((img, idx) => (
-              <button
-                key={idx}
-                onClick={() => setActiveImageIndex(idx)}
-                className={`relative aspect-[3/4] overflow-hidden border transition-all ${
-                  activeImageIndex === idx
-                    ? 'border-[#C6FF00] opacity-100'
-                    : 'border-white/10 opacity-50 hover:opacity-100'
-                }`}
-              >
-                <img src={img} alt={`angle ${idx}`} className="w-full h-full object-cover" />
-              </button>
-            ))}
-          </div>
-
+        {/* BREADCRUMB STRIP */}
+        <div className="text-xs text-gray-500 flex items-center space-x-1.5">
+          <button onClick={() => navigateTo('home')} className="hover:text-blue-600">Home</button>
+          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <button onClick={() => navigateTo('shop')} className="hover:text-blue-600">Streetwear</button>
+          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <span className="text-gray-500">{selectedProduct.category}</span>
+          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <span className="text-gray-900 font-semibold truncate max-w-xs">{selectedProduct.name}</span>
         </div>
 
-        {/* RIGHT COLUMN: FLOATING PURCHASE TERMINAL (5 COLS - STICKY) */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-8">
-          
-          <div>
-            <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2">
-              <span className="uppercase tracking-widest text-[#C6FF00] font-bold">
-                BATCH // {selectedProduct.batchNumber || "04.26"}
-              </span>
-              <div className="flex items-center space-x-1 text-[#C6FF00]">
-                <Star className="w-3.5 h-3.5 fill-[#C6FF00]" />
-                <span className="font-bold">{selectedProduct.rating}</span>
-                <span className="text-zinc-500">({selectedProduct.reviewsCount})</span>
+        {/* MAIN PRODUCT DETAIL CARD (Flipkart / Amazon Split Screen) */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-4 sm:p-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            {/* LEFT COLUMN: IMAGE GALLERY (5 cols) */}
+            <div className="lg:col-span-5 flex flex-col sm:flex-row gap-4">
+              
+              {/* Vertical Thumbnail Strip */}
+              <div className="flex sm:flex-col gap-2 order-2 sm:order-1 overflow-x-auto sm:overflow-y-auto">
+                {selectedProduct.images.map((img, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => setActiveImageIndex(idx)}
+                    className={`w-16 h-20 rounded-xl overflow-hidden border-2 transition-all flex-shrink-0 bg-gray-100 ${
+                      activeImageIndex === idx ? 'border-blue-600 shadow-md ring-2 ring-blue-100' : 'border-gray-200 hover:border-gray-400'
+                    }`}
+                  >
+                    <img src={img} alt={`Angle ${idx + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
               </div>
-            </div>
 
-            <h1 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider uppercase leading-none mb-3">
-              {selectedProduct.name}
-            </h1>
+              {/* Main Preview Container */}
+              <div className="flex-1 order-1 sm:order-2">
+                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-gray-100 border border-gray-200 shadow-inner group">
+                  <img
+                    src={selectedProduct.images[activeImageIndex]}
+                    alt={selectedProduct.name}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-all duration-500 cursor-crosshair"
+                  />
 
-            <div className="flex items-baseline space-x-4 mb-4">
-              <span className="font-mono text-3xl font-black text-[#C6FF00]">
-                ₹{selectedProduct.price.toLocaleString('en-IN')}
-              </span>
-              {selectedProduct.originalPrice && (
-                <span className="font-mono text-base line-through text-zinc-500">
-                  ₹{selectedProduct.originalPrice.toLocaleString('en-IN')}
-                </span>
-              )}
-              {selectedProduct.discount && (
-                <span className="text-xs font-mono bg-white text-black px-2 py-0.5 font-bold uppercase">
-                  {selectedProduct.discount}
-                </span>
-              )}
-            </div>
-
-            <p className="text-xs sm:text-sm font-mono text-zinc-300 leading-relaxed mb-6">
-              {selectedProduct.description}
-            </p>
-
-            {/* COLOR PALETTE */}
-            {selectedProduct.colors && (
-              <div className="mb-6 space-y-2">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-zinc-500 uppercase tracking-wider">COLOR:</span>
-                  <span className="font-bold text-white uppercase">{selectedColor}</span>
-                </div>
-                <div className="flex space-x-2">
-                  {selectedProduct.colors.map((c) => (
+                  {/* Top Wishlist & Share buttons */}
+                  <div className="absolute top-3 right-3 flex items-center space-x-2 z-10">
                     <button
-                      key={c.name}
-                      onClick={() => setSelectedColor(c.name)}
-                      className={`flex items-center space-x-2 px-3 py-1.5 border text-xs font-mono uppercase tracking-wider transition-all ${
-                        selectedColor === c.name
-                          ? 'border-[#C6FF00] bg-white/10 text-white font-bold'
-                          : 'border-white/10 text-zinc-400 hover:text-white'
+                      onClick={handleShare}
+                      className="w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-600 shadow-sm flex items-center justify-center transition-all"
+                      title="Share link"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => toggleWishlist(selectedProduct.id)}
+                      className={`w-9 h-9 rounded-full shadow-sm flex items-center justify-center transition-all ${
+                        isFavorited
+                          ? 'bg-red-50 text-red-500 border border-red-200'
+                          : 'bg-white/90 hover:bg-white text-gray-500 hover:text-red-500'
+                      }`}
+                      title="Wishlist"
+                    >
+                      <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+                    </button>
+                  </div>
+
+                  {/* Plus Assured badge */}
+                  <div className="absolute bottom-3 left-3 bg-blue-600 text-white font-bold text-[10px] px-2.5 py-1 rounded-md shadow-sm">
+                    ✦ Plus Assured • 100% Cotton
+                  </div>
+                </div>
+
+                {/* Direct Action Buttons Under Photo on Large Screens */}
+                <div className="grid grid-cols-2 gap-3 mt-4">
+                  <button
+                    onClick={handleAddToCart}
+                    className="py-3 px-4 rounded-xl bg-[#FF9F00] hover:bg-[#F29400] text-gray-900 font-extrabold text-sm shadow-sm transition-all flex items-center justify-center space-x-2"
+                  >
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>ADD TO CART</span>
+                  </button>
+
+                  <button
+                    onClick={handleInstantBuy}
+                    className="py-3 px-4 rounded-xl bg-[#FB641B] hover:bg-[#F4511E] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center space-x-2"
+                  >
+                    <Zap className="w-4 h-4 fill-white" />
+                    <span>BUY NOW</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            {/* RIGHT COLUMN: PRODUCT INFO & OFFERS (7 cols) */}
+            <div className="lg:col-span-7 space-y-5">
+              
+              {/* Brand & Title */}
+              <div>
+                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest block mb-1">
+                  TEE AND TREND • RAJ SOLANKI OFFICIAL STORE
+                </span>
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 leading-tight">
+                  {selectedProduct.name}
+                </h1>
+                <p className="text-xs text-gray-500 mt-1">
+                  {selectedProduct.gsm} • {selectedProduct.fit} • Bio-Washed Drop-Shoulder Silhouette
+                </p>
+              </div>
+
+              {/* Flipkart Rating Strip */}
+              <div className="flex items-center space-x-3 text-xs">
+                <div className="flex items-center space-x-1 bg-green-700 text-white px-2 py-0.5 rounded-md font-bold text-xs">
+                  <span>{selectedProduct.rating || '4.9'}</span>
+                  <Star className="w-3 h-3 fill-white text-white" />
+                </div>
+                <span className="text-gray-500 font-medium">
+                  {selectedProduct.reviewsCount || 184} Ratings &amp; 42 Reviews
+                </span>
+                <span className="text-blue-600 font-semibold">• #1 in Streetwear Oversized</span>
+              </div>
+
+              {/* Price & Discounts Block */}
+              <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <div className="flex items-baseline space-x-3">
+                  <span className="text-2xl sm:text-3xl font-black text-gray-900">
+                    ₹{selectedProduct.price}
+                  </span>
+                  {selectedProduct.originalPrice && (
+                    <span className="text-sm text-gray-400 line-through">
+                      ₹{selectedProduct.originalPrice}
+                    </span>
+                  )}
+                  {selectedProduct.discount && (
+                    <span className="text-sm font-extrabold text-green-600">
+                      {selectedProduct.discount}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-gray-500 mt-1">
+                  Inclusive of all taxes • <strong>100% Prepaid Safe</strong> (Pre-filled Dynamic UPI &amp; Razorpay)
+                </div>
+              </div>
+
+              {/* Bank & Payment Offers Box (Flipkart Style) */}
+              <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-200/80 space-y-2 text-xs">
+                <div className="font-bold text-blue-950 flex items-center space-x-1.5">
+                  <Tag className="w-4 h-4 text-blue-600" />
+                  <span>Available Offers &amp; Discounts</span>
+                </div>
+
+                <div className="space-y-1.5 text-gray-700">
+                  <div className="flex items-start space-x-2">
+                    <span className="font-bold text-blue-600">• Bank Offer:</span>
+                    <span>Instant ₹100 flat discount on prepaid orders via <strong>Dynamic UPI QR</strong> (Amount automatically locked to ₹{selectedProduct.price}).</span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <span className="font-bold text-blue-600">• Special Price:</span>
+                    <span>Get extra 15% off with coupon code <strong className="text-blue-700 font-mono">VIBE15</strong> on your order.</span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <span className="font-bold text-blue-600">• Partner Offer:</span>
+                    <span>Buy 2 Oversized Tees &amp; get flat ₹150 off with code <strong className="text-blue-700 font-mono">VIBE150</strong>.</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Size Selector */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                    Select Size
+                  </span>
+                  <button
+                    onClick={() => setIsSizeGuideOpen(true)}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center space-x-1"
+                  >
+                    <Ruler className="w-3.5 h-3.5" />
+                    <span>Size Chart / Measurements</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {selectedProduct.sizes?.map((sz) => (
+                    <button
+                      key={sz}
+                      onClick={() => setSelectedSize(sz)}
+                      className={`h-11 px-4 rounded-xl font-bold text-xs transition-all border ${
+                        selectedSize === sz
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-white text-gray-800 border-gray-300 hover:border-blue-400'
                       }`}
                     >
-                      <span className="w-3 h-3 rounded-full border border-black" style={{ backgroundColor: c.hex }} />
-                      <span>{c.name}</span>
+                      {sz}
                     </button>
                   ))}
                 </div>
               </div>
-            )}
 
-            {/* SIZE SELECTOR WITH SIZE GUIDE */}
-            <div className="mb-6 space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-zinc-500 uppercase tracking-wider">SELECT SIZE:</span>
-                <button
-                  onClick={() => setIsSizeGuideOpen(true)}
-                  className="text-[#C6FF00] hover:underline flex items-center space-x-1"
-                >
-                  <Ruler className="w-3.5 h-3.5" />
-                  <span>Size Measurements</span>
-                </button>
-              </div>
+              {/* Color Swatches */}
+              {selectedProduct.colors && (
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-800 block mb-2">
+                    Color: <strong className="text-gray-900">{selectedColor}</strong>
+                  </span>
+                  <div className="flex items-center space-x-3">
+                    {selectedProduct.colors.map((c) => (
+                      <button
+                        key={c.name}
+                        onClick={() => setSelectedColor(c.name)}
+                        className={`w-8 h-8 rounded-full border-2 transition-all flex items-center justify-center ${
+                          selectedColor === c.name ? 'border-blue-600 ring-2 ring-blue-200' : 'border-gray-300'
+                        }`}
+                        style={{ backgroundColor: c.hex }}
+                        title={c.name}
+                      >
+                        {selectedColor === c.name && (
+                          <Check className={`w-3.5 h-3.5 ${c.hex === '#e0dcd3' || c.hex === '#f3f0ea' ? 'text-black' : 'text-white'}`} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-              <div className="grid grid-cols-5 gap-2">
-                {selectedProduct.sizes.map((sz) => (
+              {/* Pincode Delivery Check */}
+              <div className="border-t border-gray-200 pt-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-gray-800 block mb-2">
+                  Delivery Options
+                </span>
+                <form onSubmit={handleCheckPincode} className="flex items-center gap-2 max-w-sm">
+                  <div className="relative flex-1">
+                    <MapPin className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value)}
+                      placeholder="Enter 6-digit Pincode"
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-gray-50 border border-gray-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+                    />
+                  </div>
                   <button
-                    key={sz}
-                    onClick={() => setSelectedSize(sz)}
-                    className={`py-3 font-mono font-black text-xs uppercase transition-all ${
-                      selectedSize === sz
-                        ? 'bg-[#C6FF00] text-black shadow-lg shadow-[#C6FF00]/25'
-                        : 'bg-white/5 border border-white/15 text-zinc-300 hover:text-white hover:border-white/40'
-                    }`}
+                    type="submit"
+                    className="py-2 px-4 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition-colors shadow-xs"
                   >
-                    {sz}
+                    Check
                   </button>
-                ))}
+                </form>
+
+                {pincodeMessage && (
+                  <div className={`mt-2 text-xs flex items-center space-x-1.5 ${pincodeChecked ? 'text-green-700 font-medium' : 'text-red-600'}`}>
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>{pincodeMessage}</span>
+                  </div>
+                )}
               </div>
-            </div>
 
-            {/* QUANTITY & STOCK STATUS */}
-            <div className="flex items-center space-x-4 mb-6">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-wider">QTY:</span>
-              <div className="flex items-center border border-white/20 bg-black">
-                <button
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="px-3.5 py-1 text-sm text-zinc-300 hover:text-white font-mono"
-                >
-                  -
-                </button>
-                <span className="px-3.5 py-1 font-mono text-sm font-bold text-white">{quantity}</span>
-                <button
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="px-3.5 py-1 text-sm text-zinc-300 hover:text-white font-mono"
-                >
-                  +
-                </button>
+              {/* Product Specifications Table */}
+              <div className="border-t border-gray-200 pt-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 mb-3">
+                  Product Details &amp; Specifications
+                </h3>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2.5 rounded-lg bg-gray-50">
+                    <span className="text-gray-400 block text-[10px] uppercase font-semibold">Fabric</span>
+                    <span className="font-bold text-gray-800">100% Super-Combed Cotton</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-gray-50">
+                    <span className="text-gray-400 block text-[10px] uppercase font-semibold">Fabric Weight</span>
+                    <span className="font-bold text-gray-800">{selectedProduct.gsm}</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-gray-50">
+                    <span className="text-gray-400 block text-[10px] uppercase font-semibold">Fit</span>
+                    <span className="font-bold text-gray-800">{selectedProduct.fit}</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-gray-50">
+                    <span className="text-gray-400 block text-[10px] uppercase font-semibold">Neck</span>
+                    <span className="font-bold text-gray-800">Ribbed Crew Neck (Non-Sag)</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-gray-50">
+                    <span className="text-gray-400 block text-[10px] uppercase font-semibold">Wash Care</span>
+                    <span className="font-bold text-gray-800">Machine Wash Cold / Inside Out</span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-gray-50">
+                    <span className="text-gray-400 block text-[10px] uppercase font-semibold">Country of Origin</span>
+                    <span className="font-bold text-gray-800">India (Curated by Raj Solanki)</span>
+                  </div>
+                </div>
               </div>
-              <span className="text-xs font-mono text-[#C6FF00]">
-                ● In Stock ({selectedProduct.stock || 15} units ready to ship)
-              </span>
-            </div>
 
-            {/* ACTIONS */}
-            <div className="space-y-3 pt-2">
-              <button
-                onClick={handleAddToCart}
-                className="w-full py-4 bg-[#C6FF00] hover:bg-white text-black font-mono font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center space-x-2 shadow-xl shadow-[#C6FF00]/20"
-              >
-                <ShoppingBag className="w-4 h-4 fill-black" />
-                <span>ADD TO BAG • ₹{(selectedProduct.price * quantity).toLocaleString('en-IN')}</span>
-              </button>
-
-              <button
-                onClick={handleInstantBuy}
-                className="w-full py-3.5 bg-white/5 hover:bg-white/10 text-white border border-white/20 hover:border-[#C6FF00] font-mono font-bold text-xs uppercase tracking-[0.2em] transition-colors flex items-center justify-center space-x-2"
-              >
-                <Zap className="w-4 h-4 text-[#C6FF00]" />
-                <span>INSTANT EXPRESS CHECKOUT</span>
-              </button>
             </div>
 
           </div>
+        </div>
 
-          {/* PINCODE EXPRESS DISPATCH CHECKER */}
-          <div className="p-4 border border-white/10 bg-[#111111] space-y-2 text-xs font-mono">
-            <div className="flex items-center space-x-2 text-zinc-300 font-bold uppercase text-[11px]">
-              <Truck className="w-4 h-4 text-[#C6FF00]" />
-              <span>CHECK PINCODE DELIVERY DATE:</span>
-            </div>
-            <form onSubmit={handleCheckPincode} className="flex space-x-2">
-              <input
-                type="text"
-                maxLength={6}
-                placeholder="6-DIGIT PINCODE (e.g. 400001)"
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
-                className="flex-1 bg-black border border-white/20 px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-[#C6FF00]"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 bg-white text-black hover:bg-[#C6FF00] font-bold text-xs font-mono uppercase transition-colors"
-              >
-                CHECK
-              </button>
-            </form>
-            {deliveryStatus && (
-              <p className={`text-[11px] pt-1 ${deliveryStatus.success ? 'text-[#C6FF00]' : 'text-red-400'}`}>
-                {deliveryStatus.message}
-              </p>
-            )}
+        {/* RELATED PRODUCTS RECOMMENDATION (Amazon Style "Customers who viewed this also viewed") */}
+        <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-5">
+            <h2 className="text-lg font-black text-gray-900">
+              SIMILAR STREETWEAR DROPS
+            </h2>
+            <button
+              onClick={() => navigateTo('shop')}
+              className="text-xs font-bold text-blue-600 hover:text-blue-700"
+            >
+              View More
+            </button>
           </div>
 
-          {/* ACCORDIONS */}
-          <div className="border-t border-white/10 divide-y divide-white/10 text-xs font-mono pt-2">
-            
-            <div className="py-3">
-              <button
-                onClick={() => setOpenAccordion(openAccordion === 'fabric' ? '' : 'fabric')}
-                className="w-full flex justify-between items-center text-left font-bold text-white uppercase tracking-wider"
-              >
-                <span>Textile &amp; GSM Specifications</span>
-                {openAccordion === 'fabric' ? <ChevronUp className="w-4 h-4 text-[#C6FF00]" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {openAccordion === 'fabric' && (
-                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed text-[11px]">
-                  <p>• <strong>Weight:</strong> {selectedProduct.gsm} with tight French Terry loopback interior.</p>
-                  <p>• <strong>Yarn:</strong> 100% Super-Combed Compact Cotton, double-singed for fuzz-free surface.</p>
-                  <p>• <strong>Collar:</strong> 1.25" Heavy 1x1 Ribbed elastane-infused neckline.</p>
-                  <p>• <strong>Washing:</strong> Machine wash cold inside-out. Do not iron directly on graphics.</p>
-                </div>
-              )}
-            </div>
-
-            <div className="py-3">
-              <button
-                onClick={() => setOpenAccordion(openAccordion === 'shipping' ? '' : 'shipping')}
-                className="w-full flex justify-between items-center text-left font-bold text-white uppercase tracking-wider"
-              >
-                <span>Express Shipping &amp; 7-Day Exchange</span>
-                {openAccordion === 'shipping' ? <ChevronUp className="w-4 h-4 text-[#C6FF00]" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {openAccordion === 'shipping' && (
-                <div className="pt-2 text-zinc-400 space-y-2 font-mono leading-relaxed text-[11px]">
-                  <p>• Free express courier shipping across India on orders above ₹999.</p>
-                  <p>• Dispatched within 24 hours from Ahmedabad atelier.</p>
-                  <p>• Hassle-free 7-day doorstep size exchange guarantee.</p>
-                </div>
-              )}
-            </div>
-
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {relatedProducts.map((prod) => (
+              <ProductCard key={prod.id} product={prod} />
+            ))}
           </div>
-
         </div>
 
       </div>
-
-      {/* RELATED PIECES */}
-      <div className="pt-16 border-t border-white/10">
-        <div className="flex justify-between items-end mb-8">
-          <div>
-            <span className="text-[10px] font-mono text-[#C6FF00] uppercase tracking-widest font-black">
-              [ COMPLETE THE STREETWEAR ROTATION ]
-            </span>
-            <h3 className="font-bebas text-3xl sm:text-5xl text-white tracking-wider uppercase leading-none mt-1">
-              YOU MIGHT ALSO LIKE
-            </h3>
-          </div>
-          <button 
-            onClick={() => navigateTo('shop')}
-            className="text-xs font-mono text-[#C6FF00] hover:underline uppercase tracking-wider"
-          >
-            VIEW ALL GRAILS →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-          {relatedProducts.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </div>
-
     </div>
   );
 };

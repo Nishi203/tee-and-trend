@@ -1,243 +1,247 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { 
-  ArrowUpRight, 
   ShieldCheck, 
   Truck, 
   RotateCcw, 
-  Send,
+  CreditCard,
+  Mail,
+  Phone,
+  MapPin,
+  Lock,
   Instagram,
   Twitter,
-  Youtube
+  Youtube,
+  Send
 } from 'lucide-react';
 
 export const Footer = () => {
-  const { theme, t, navigateTo, setSelectedCategory, showToast } = useStore();
-  const [email, setEmail] = useState('');
+  const { navigateTo, setSelectedCategory, setIsAdminLoginModalOpen, showToast } = useStore();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
 
   const handleSubscribe = (e) => {
     e.preventDefault();
-    if (email) {
-      showToast("Access code unlocked! Check your inbox.", "success");
-      setEmail('');
+    if (newsletterEmail) {
+      showToast('Thank you! VIP coupon code VIBE15 sent to your email.', 'success');
+      setNewsletterEmail('');
     }
   };
 
   return (
-    <footer className="border-t border-white/10 bg-black text-[#A1A1A1] transition-colors">
+    <footer className="bg-[#131921] text-gray-300 text-xs border-t border-gray-800 select-none">
       
-      {/* BRAND ETHOS STRIP */}
-      <div className="border-b border-white/10 py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs font-mono">
+      {/* 1. TOP ASSURANCE PILLARS STRIP */}
+      <div className="border-b border-gray-800 py-6 px-4">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
           
-          <div className="flex items-start space-x-3.5">
-            <div className="p-2.5 bg-white/5 border border-white/10 text-[#C6FF00]">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center flex-shrink-0">
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bebas text-lg text-white tracking-wider uppercase">
-                EXPRESS DISPATCH ACROSS INDIA
-              </h4>
-              <p className="text-zinc-400 text-[11px] leading-relaxed">
-                Dispatched in 24 hours via air courier. Free express shipping on orders over ₹999.
-              </p>
+              <div className="font-bold text-white text-xs">Express Delivery</div>
+              <div className="text-[11px] text-gray-400">Free above ₹999 across India</div>
             </div>
           </div>
 
-          <div className="flex items-start space-x-3.5">
-            <div className="p-2.5 bg-white/5 border border-white/10 text-[#C6FF00]">
-              <ShieldCheck className="w-5 h-5" />
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-green-600/20 text-green-400 flex items-center justify-center flex-shrink-0">
+              <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bebas text-lg text-white tracking-wider uppercase">
-                280+ GSM COMPACT COTTON
-              </h4>
-              <p className="text-zinc-400 text-[11px] leading-relaxed">
-                Double the weight of fast fashion tees. Pre-shrunk French Terry that retains its cut.
-              </p>
+              <div className="font-bold text-white text-xs">100% Prepaid Safe</div>
+              <div className="text-[11px] text-gray-400">Dynamic UPI QR &amp; Razorpay</div>
             </div>
           </div>
 
-          <div className="flex items-start space-x-3.5">
-            <div className="p-2.5 bg-white/5 border border-white/10 text-[#C6FF00]">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-600/20 text-amber-400 flex items-center justify-center flex-shrink-0">
               <RotateCcw className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bebas text-lg text-white tracking-wider uppercase">
-                7-DAY EFFORTLESS EXCHANGES
-              </h4>
-              <p className="text-zinc-400 text-[11px] leading-relaxed">
-                Need a size swap? Hassle-free doorstep pickup arranged within 24 hours.
-              </p>
+              <div className="font-bold text-white text-xs">7-Day Replacement</div>
+              <div className="text-[11px] text-gray-400">Hassle-free size exchange</div>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center flex-shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="font-bold text-white text-xs">100% Original Brand</div>
+              <div className="text-[11px] text-gray-400">Founder: Raj Solanki</div>
             </div>
           </div>
 
         </div>
       </div>
 
-      {/* MAIN FOOTER NAVIGATION */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+      {/* 2. MAIN COMMERCIAL E-COMMERCE FOOTER COLUMNS */}
+      <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
           
-          {/* BRAND COLUMN */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded bg-[#C6FF00] text-black font-display font-black text-sm flex items-center justify-center">
+          {/* Column 1: About */}
+          <div className="space-y-3">
+            <h4 className="text-white font-bold uppercase tracking-wider text-xs">
+              ABOUT
+            </h4>
+            <ul className="space-y-2 text-gray-400 text-xs">
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Contact Us
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  About Raj Solanki
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('collections')} className="hover:text-white transition-colors">
+                  Brand Stories
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('new-arrivals')} className="hover:text-white transition-colors">
+                  Streetwear Drops
+                </button>
+              </li>
+              <li>
+                <button onClick={() => setIsAdminLoginModalOpen(true)} className="hover:text-blue-400 text-blue-300 font-semibold transition-colors flex items-center space-x-1">
+                  <Lock className="w-3 h-3" />
+                  <span>Admin / Seller Portal</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 2: Help */}
+          <div className="space-y-3">
+            <h4 className="text-white font-bold uppercase tracking-wider text-xs">
+              HELP
+            </h4>
+            <ul className="space-y-2 text-gray-400 text-xs">
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Payments (UPI &amp; Cards)
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Shipping &amp; Delivery
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Cancellation &amp; Returns
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  FAQ &amp; Sizing Chart
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Report an Issue
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Policy */}
+          <div className="space-y-3">
+            <h4 className="text-white font-bold uppercase tracking-wider text-xs">
+              CONSUMER POLICY
+            </h4>
+            <ul className="space-y-2 text-gray-400 text-xs">
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Terms of Use
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Security &amp; Encryption
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Grievance Redressal
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
+                  Zero COD Policy
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: Registered Office */}
+          <div className="space-y-3 col-span-2 lg:col-span-2 border-t md:border-t-0 md:border-l border-gray-800 pt-6 md:pt-0 md:pl-8">
+            <div className="flex items-center space-x-2 mb-2">
+              <div className="w-7 h-7 rounded bg-blue-600 text-white font-black text-xs flex items-center justify-center">
                 T&amp;T
               </div>
-              <div>
-                <span className="font-bebas text-2xl tracking-wider text-white uppercase block leading-none">
-                  TEE AND TREND
-                </span>
-                <span className="text-[9px] font-mono text-[#C6FF00] uppercase tracking-widest font-bold">
-                  WEAR YOUR VIBE.
-                </span>
-              </div>
-            </div>
-
-            <p className="text-xs font-mono text-zinc-400 leading-relaxed max-w-sm">
-              Independent luxury streetwear atelier engineered by Raj Solanki. We build heavyweight drop-shoulder silhouettes for those who treat style as pure self-expression.
-            </p>
-
-            <div className="pt-2">
-              <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
-                FOUNDER &amp; CREATIVE DIRECTOR:
+              <span className="font-extrabold text-base text-white">
+                TEE AND TREND
               </span>
-              <div className="inline-flex items-center space-x-2 px-3 py-1 bg-white/5 border border-white/10 text-xs font-mono text-white">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C6FF00]"></span>
-                <span className="font-bold">Raj Solanki</span>
-                <span className="text-zinc-600">//</span>
-                <span className="text-zinc-400">Ahmedabad Atelier</span>
+            </div>
+
+            <p className="text-gray-400 text-[11px] leading-relaxed">
+              India&apos;s leading urban streetwear label engineered by <strong className="text-white">Raj Solanki</strong>. 100% super-combed cotton, heavyweight 240+ GSM silhouettes, and direct merchant UPI integration.
+            </p>
+
+            <div className="space-y-1.5 text-[11px] text-gray-400">
+              <div className="flex items-start space-x-2">
+                <MapPin className="w-3.5 h-3.5 text-blue-400 flex-shrink-0 mt-0.5" />
+                <span>Atelier &amp; Registered Office: S.G. Highway, Ahmedabad, Gujarat 380054, India</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Mail className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                <span>rajsolanki23726@gmail.com</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Phone className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                <span>+91 98765 43210 (Mon-Sat, 10 AM - 7 PM)</span>
               </div>
             </div>
-
-            <div className="flex space-x-2.5 pt-2">
-              <a href="#instagram" className="p-2 border border-white/10 hover:border-[#C6FF00] hover:text-[#C6FF00] text-zinc-400 transition-colors">
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a href="#twitter" className="p-2 border border-white/10 hover:border-[#C6FF00] hover:text-[#C6FF00] text-zinc-400 transition-colors">
-                <Twitter className="w-4 h-4" />
-              </a>
-              <a href="#youtube" className="p-2 border border-white/10 hover:border-[#C6FF00] hover:text-[#C6FF00] text-zinc-400 transition-colors">
-                <Youtube className="w-4 h-4" />
-              </a>
-            </div>
-          </div>
-
-          {/* QUICK LINKS */}
-          <div>
-            <h4 className="font-bebas text-lg uppercase tracking-wider text-white mb-4">
-              01 // DIRECTORY
-            </h4>
-            <ul className="space-y-2.5 text-xs font-mono">
-              <li>
-                <button onClick={() => navigateTo('home')} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Home Runway
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigateTo('shop')} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  All Drops Archive
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigateTo('collections')} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Lookbook Capsules
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigateTo('new-arrivals')} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Drop 04 New Releases
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigateTo('about')} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Atelier Story // Raj Solanki
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigateTo('admin')} className="text-[#C6FF00] hover:underline transition-colors flex items-center space-x-1 uppercase font-bold">
-                  <span>Admin Terminal</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* SILHOUETTES */}
-          <div>
-            <h4 className="font-bebas text-lg uppercase tracking-wider text-white mb-4">
-              02 // SILHOUETTES
-            </h4>
-            <ul className="space-y-2.5 text-xs font-mono">
-              <li>
-                <button onClick={() => { setSelectedCategory('Oversized'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Oversized Cuts
-                </button>
-              </li>
-              <li>
-                <button onClick={() => { setSelectedCategory('Acid Wash'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Acid Wash Patinas
-                </button>
-              </li>
-              <li>
-                <button onClick={() => { setSelectedCategory('Graphic Back-Print'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Graphic Back-Prints
-                </button>
-              </li>
-              <li>
-                <button onClick={() => { setSelectedCategory('Boxy Cut'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Boxy Drop-Shoulders
-                </button>
-              </li>
-              <li>
-                <button onClick={() => { setSelectedCategory('Heavyweight Basics'); navigateTo('shop'); }} className="hover:text-[#C6FF00] transition-colors uppercase">
-                  Heavyweight Basics
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* NEWSLETTER */}
-          <div>
-            <h4 className="font-bebas text-lg uppercase tracking-wider text-white mb-4">
-              03 // UNDERGROUND
-            </h4>
-            <p className="text-xs text-zinc-400 mb-3 font-mono">
-              Join 15,000+ streetwear members receiving secret drop alerts and early access.
-            </p>
-            <form onSubmit={handleSubscribe} className="space-y-2">
-              <input
-                type="email"
-                required
-                placeholder="YOUR EMAIL..."
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-black border border-white/20 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-[#C6FF00]"
-              />
-              <button
-                type="submit"
-                className="w-full py-2 bg-[#C6FF00] hover:bg-white text-black font-mono font-bold text-xs uppercase tracking-wider transition-colors"
-              >
-                SUBSCRIBE
-              </button>
-            </form>
           </div>
 
         </div>
       </div>
 
-      {/* MONUMENTAL RUNWAY LOGO WATERMARK FOOTER */}
-      <div className="border-t border-white/10 py-6 overflow-hidden select-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-zinc-500 space-y-3 sm:space-y-0">
+      {/* 3. PAYMENT BADGES & COPYRIGHT STRIP */}
+      <div className="border-t border-gray-800/80 bg-[#0d1217] py-4 px-4 text-[11px] text-gray-400">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+          
+          <div className="flex items-center space-x-2">
+            <span>Payment Channels Accepted:</span>
+            <span className="px-2 py-0.5 rounded bg-gray-800 text-white font-bold text-[10px]">
+              Dynamic UPI QR
+            </span>
+            <span className="px-2 py-0.5 rounded bg-gray-800 text-white font-bold text-[10px]">
+              GPay / PhonePe / Paytm
+            </span>
+            <span className="px-2 py-0.5 rounded bg-gray-800 text-white font-bold text-[10px]">
+              Razorpay
+            </span>
+            <span className="px-2 py-0.5 rounded bg-gray-800 text-white font-bold text-[10px]">
+              Cards &amp; NetBanking
+            </span>
+          </div>
+
           <div>
-            © 2026 TEE AND TREND. All Rights Reserved. Curated by <strong className="text-white">Raj Solanki</strong>.
+            © 2026 <strong>TEE AND TREND</strong>. All rights reserved. Founded &amp; Curated by <strong>Raj Solanki</strong>.
           </div>
-          <div className="flex items-center space-x-3 text-zinc-400 font-bold uppercase text-[11px]">
-            <span>WEAR YOUR VIBE.</span>
-            <span>//</span>
-            <span>100% COMBED COTTON ATELIER</span>
-          </div>
+
         </div>
       </div>
 

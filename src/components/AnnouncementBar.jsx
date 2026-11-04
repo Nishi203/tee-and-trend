@@ -1,59 +1,40 @@
 import React from 'react';
 import { useStore } from '../context/StoreContext';
-import { Zap, Flame, ShieldCheck, Radio } from 'lucide-react';
+import { ShieldCheck, Truck, Zap, Sparkles } from 'lucide-react';
 
 export const AnnouncementBar = () => {
-  const { t, theme } = useStore();
-
   return (
-    <div className={`relative overflow-hidden border-b transition-colors select-none ${
-      theme === 'dark' 
-        ? 'bg-[#000000] border-white/10 text-white' 
-        : 'bg-[#111111] border-black text-white'
-    }`}>
-      <div className="flex items-center h-8 overflow-hidden whitespace-nowrap text-[11px] font-mono tracking-widest uppercase font-semibold">
-        <div className="animate-ticker flex items-center space-x-12">
-          
-          <span className="flex items-center space-x-2.5">
-            <Radio className="w-3 h-3 text-[#C6FF00] animate-pulse" />
-            <span className="text-[#C6FF00] font-black">DROP 04 LIVE</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-zinc-300">WEAR YOUR VIBE</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-zinc-400">280+ GSM FRENCH TERRY HEAVYWEIGHT</span>
+    <div className="bg-[#131921] text-gray-200 text-xs py-1.5 px-4 border-b border-gray-800 select-none">
+      <div className="max-w-7xl mx-auto flex items-center justify-between">
+        
+        {/* Left Badge */}
+        <div className="hidden md:flex items-center space-x-2 text-[11px] text-gray-300">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold text-[10px]">
+            PLUS
           </span>
-
-          <span className="flex items-center space-x-2.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C6FF00]"></span>
-            <span className="text-white">FREE EXPRESS SHIPPING ACROSS INDIA OVER ₹999</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-[#C6FF00]">PREPAID INSTANT DYNAMIC UPI &amp; RAZORPAY</span>
-          </span>
-
-          <span className="flex items-center space-x-2.5">
-            <span className="text-zinc-500">MUMBAI • DELHI • AHMEDABAD • SHINJUKU</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-white font-bold">ATELIER RAJ SOLANKI</span>
-          </span>
-
-          {/* Repeat */}
-          <span className="flex items-center space-x-2.5">
-            <Radio className="w-3 h-3 text-[#C6FF00] animate-pulse" />
-            <span className="text-[#C6FF00] font-black">DROP 04 LIVE</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-zinc-300">WEAR YOUR VIBE</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-zinc-400">280+ GSM FRENCH TERRY HEAVYWEIGHT</span>
-          </span>
-
-          <span className="flex items-center space-x-2.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C6FF00]"></span>
-            <span className="text-white">FREE EXPRESS SHIPPING ACROSS INDIA OVER ₹999</span>
-            <span className="text-zinc-600">//</span>
-            <span className="text-[#C6FF00]">PREPAID INSTANT DYNAMIC UPI &amp; RAZORPAY</span>
-          </span>
-
+          <span>India&apos;s #1 Streetwear Mega Store • Curated by <strong>Raj Solanki</strong></span>
         </div>
+
+        {/* Center Deal Flash */}
+        <div className="flex-1 md:flex-initial flex items-center justify-center space-x-2 font-medium text-[11px] sm:text-xs">
+          <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400 animate-pulse" />
+          <span className="text-white font-bold">BIG DROP SALE:</span>
+          <span className="text-amber-300">Get Flat ₹100 Off with Dynamic UPI QR</span>
+          <span className="hidden sm:inline text-gray-400">• Code: <strong className="text-white">VIBE100</strong></span>
+        </div>
+
+        {/* Right Assurance */}
+        <div className="hidden lg:flex items-center space-x-4 text-[11px] text-gray-300">
+          <div className="flex items-center space-x-1">
+            <Truck className="w-3.5 h-3.5 text-green-400" />
+            <span>Free Express Delivery over ₹999</span>
+          </div>
+          <div className="flex items-center space-x-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+            <span>100% Original Brand Guaranteed</span>
+          </div>
+        </div>
+
       </div>
     </div>
   );

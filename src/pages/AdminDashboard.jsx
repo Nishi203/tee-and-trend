@@ -37,6 +37,7 @@ export const AdminDashboard = () => {
     verifyPayment, 
     updateSettings,
     navigateTo,
+    adminLogout,
     showToast,
     theme 
   } = useStore();
@@ -233,14 +234,26 @@ export const AdminDashboard = () => {
           </nav>
         </div>
 
-        {/* Back to Storefront Link */}
-        <div className="pt-6 border-t border-zinc-800 mt-6">
+        {/* Admin Identity & Actions */}
+        <div className="pt-6 border-t border-zinc-800 mt-6 space-y-2">
+          <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] font-mono">
+            <span className="text-zinc-500 block text-[9px] uppercase tracking-wider">Logged In Admin</span>
+            <span className="text-white font-bold truncate block">rajsolanki23726@gmail.com</span>
+          </div>
+
           <button
             onClick={() => navigateTo('home')}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#1D1D1D] hover:bg-[#252525] border border-zinc-800 hover:border-[#C6FF00] text-xs font-mono text-zinc-300 hover:text-white flex items-center justify-center space-x-2 transition-colors"
+            className="w-full py-2 px-3 rounded-lg bg-[#1D1D1D] hover:bg-[#252525] border border-zinc-800 text-xs font-mono text-zinc-300 hover:text-white flex items-center justify-center space-x-2 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4 text-[#C6FF00]" />
-            <span>Return to Storefront</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-zinc-400" />
+            <span>Storefront View</span>
+          </button>
+
+          <button
+            onClick={adminLogout}
+            className="w-full py-2 px-3 rounded-lg bg-red-950/40 hover:bg-red-900/50 border border-red-800/40 text-xs font-mono text-red-400 hover:text-red-300 flex items-center justify-center space-x-1.5 transition-colors font-bold"
+          >
+            <span>Lock &amp; Logout Admin</span>
           </button>
         </div>
       </aside>

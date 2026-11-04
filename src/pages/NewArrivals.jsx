@@ -9,47 +9,47 @@ export const NewArrivals = () => {
   const newArrivalsList = products.filter(p => p.isNewDrop);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 bg-[#F1F2F4]">
       
       {/* HEADER */}
-      <div className="relative rounded-2xl overflow-hidden bg-[#151515] border border-[#2B2B2B] p-8 sm:p-12 text-center">
-        <div className="max-w-3xl mx-auto space-y-4">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#C6FF00]/10 border border-[#C6FF00]/40 text-[#C6FF00] text-xs font-mono font-bold tracking-widest uppercase">
-            <Flame className="w-4 h-4" />
-            <span>DROP 04 IS ACTIVE // LIMITED PRODUCTION RUN</span>
+      <div className="rounded-2xl overflow-hidden bg-white border border-gray-200 p-8 sm:p-10 text-center shadow-xs">
+        <div className="max-w-3xl mx-auto space-y-3">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold uppercase tracking-wider">
+            <Flame className="w-4 h-4 text-red-600" />
+            <span>DROP 04 LIVE NOW • LIMITED UNITS</span>
           </div>
 
-          <h1 className="font-display font-black text-4xl sm:text-6xl uppercase tracking-tight text-white">
-            NEW ARRIVALS 2026
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-gray-900">
+            NEW STREETWEAR ARRIVALS
           </h1>
 
-          <p className="text-sm text-zinc-300 font-mono max-w-xl mx-auto">
-            Freshly engineered from our cutting studio. Built with 280+ GSM combed French Terry cotton, distressed washes, and distorted metallic graphics.
+          <p className="text-xs sm:text-sm text-gray-500 max-w-xl mx-auto leading-relaxed">
+            Freshly engineered from our cutting studio. Built with 240+ GSM combed French Terry cotton, distressed stone washes, and bold back graphics.
           </p>
 
-          <div className="flex items-center justify-center space-x-6 pt-4 text-xs font-mono text-zinc-400">
-            <span>● 100% Original Design</span>
-            <span>● Hand-numbered Tags</span>
-            <span>● Zero Restock Guarantee</span>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs font-semibold text-gray-600">
+            <span>✓ 100% Original Design</span>
+            <span>✓ Pre-Shrunk Bio-Washed Cotton</span>
+            <span>✓ Free Express Shipping Above ₹999</span>
           </div>
         </div>
       </div>
 
       {/* PRODUCTS GRID */}
-      <div>
-        <div className="flex justify-between items-center mb-6 pb-3 border-b border-zinc-800">
-          <span className="text-xs font-mono text-zinc-400 uppercase">
-            SHOWING <strong className="text-[#C6FF00]">{newArrivalsList.length}</strong> NEW DROPS
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
+        <div className="flex justify-between items-center mb-6 pb-3 border-b border-gray-100">
+          <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+            Showing <strong className="text-blue-600">{newArrivalsList.length}</strong> New Drops
           </span>
           <button 
             onClick={() => navigateTo('shop')}
-            className="text-xs font-mono text-[#C6FF00] hover:underline"
+            className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline"
           >
-            Browse All Archive Grails →
+            Browse All Streetwear Catalog →
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {newArrivalsList.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

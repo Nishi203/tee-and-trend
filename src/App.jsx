@@ -9,6 +9,8 @@ import { SearchModal } from './components/SearchModal';
 import { AccountModal } from './components/AccountModal';
 import { SizeGuideModal } from './components/SizeGuideModal';
 import { QuickViewModal } from './components/QuickViewModal';
+import { AdminLoginModal } from './components/AdminLoginModal';
+import { GoogleLoginModal } from './components/GoogleLoginModal';
 import { Toast } from './components/Toast';
 
 // Pages
@@ -22,12 +24,20 @@ import { CheckoutModal } from './pages/CheckoutModal';
 import { AdminDashboard } from './pages/AdminDashboard';
 
 const MainLayout = () => {
-  const { currentView, theme } = useStore();
+  const { currentView, navigateTo, isAdminLoggedIn, setIsAdminLoginModalOpen } = useStore();
 
-  // If in admin view, render dedicated admin portal without consumer navbar/footer
+  // If in admin view, verify admin is authenticated (rajsolanki23726@gmail.com / Raj@23726)
   if (currentView === 'admin') {
+    if (!isAdminLoggedIn) {
+      // Redirect unauthorized users to customer home and trigger admin login
+      setTimeout(() => {
+        navigateTo('home');
+        setIsAdminLoginModalOpen(true);
+      }, 0);
+      return null;
+    }
     return (
-      <div className="min-h-screen bg-[#090909]">
+      <div className="min-h-screen bg-gray-900">
         <AdminDashboard />
         <Toast />
       </div>
@@ -35,13 +45,11 @@ const MainLayout = () => {
   }
 
   return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-200 ${
-      theme === 'dark' ? 'bg-[#090909] text-[#F5F5F5]' : 'bg-[#FAFAF7] text-[#111111]'
-    }`}>
-      {/* Announcement Bar */}
+    <div className="min-h-screen flex flex-col bg-[#F1F2F4] text-gray-900 transition-colors duration-200">
+      {/* Top Announcement Bar */}
       <AnnouncementBar />
 
-      {/* Sticky Navigation Bar */}
+      {/* Modern Amazon / Flipkart / Myntra Sticky Mega Navigation Bar */}
       <Navbar />
 
       {/* Dynamic View / Page */}
@@ -54,7 +62,7 @@ const MainLayout = () => {
         {currentView === 'product-detail' && <ProductDetail />}
       </main>
 
-      {/* Editorial Footer */}
+      {/* Commercial E-Commerce Footer */}
       <Footer />
 
       {/* Global Slide-overs, Drawers and Modals */}
@@ -65,6 +73,8 @@ const MainLayout = () => {
       <SizeGuideModal />
       <QuickViewModal />
       <CheckoutModal />
+      <AdminLoginModal />
+      <GoogleLoginModal />
       <Toast />
     </div>
   );

@@ -14,9 +14,9 @@ export const useStore = () => {
 };
 
 export const StoreProvider = ({ children }) => {
-  // Theme State - Default is DARK mode as requested
+  // Theme State - Default is LIGHT mode for modern Amazon/Flipkart/Myntra commercial style
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('tt_theme') || 'dark';
+    return localStorage.getItem('tt_theme') || 'light';
   });
 
   // Language State - Default EN, additional HI, GU
@@ -27,6 +27,26 @@ export const StoreProvider = ({ children }) => {
   // Navigation View State
   const [currentView, setCurrentView] = useState('home'); // 'home' | 'shop' | 'collections' | 'new-arrivals' | 'about' | 'product-detail' | 'admin'
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Admin Authentication State
+  // Strictly requires: Email rajsolanki23726@gmail.com and Password Raj@23726
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
+    return localStorage.getItem('tt_admin_auth') === 'true';
+  });
+  const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState(false);
+
+  // Customer Google Authentication State
+  // Customer MUST be logged in with Google account to place an order
+  const [customerUser, setCustomerUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('tt_google_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isGoogleLoginModalOpen, setIsGoogleLoginModalOpen] = useState(false);
+  const [googleAuthCallback, setGoogleAuthCallback] = useState(null);
 
   // Products State (synced with localStorage)
   const [products, setProducts] = useState(() => {
@@ -48,7 +68,7 @@ export const StoreProvider = ({ children }) => {
         cartId: 'item-1',
         productId: 'tt-01',
         name: 'CYBER DISTORTION OVERSIZED TEE',
-        price: 1699,
+        price: 950,
         size: 'L',
         color: 'Washed Carbon',
         image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80',
@@ -231,13 +251,79 @@ export const StoreProvider = ({ children }) => {
   const cartTotal = cartSubtotal + shippingFee;
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Navigation Helper
+  // Navigation Helper with Admin Protection
   const navigateTo = (view, product = null) => {
+    if (view === 'admin' && !isAdminLoggedIn) {
+      setIsAdminLoginModalOpen(true);
+      showToast('Admin verification required for store management', 'info');
+      return;
+    }
     if (product) {
       setSelectedProduct(product);
     }
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Admin Authentication
+  // Exactly matching: rajsolanki23726@gmail.com and Raj@23726
+  const adminLogin = (email, password) => {
+    const cleanEmail = email ? email.trim().toLowerCase() : '';
+    if (cleanEmail === 'rajsolanki23726@gmail.com' && password === 'Raj@23726') {
+      setIsAdminLoggedIn(true);
+      localStorage.setItem('tt_admin_auth', 'true');
+      setIsAdminLoginModalOpen(false);
+      setCurrentView('admin');
+      showToast('Access Granted! Welcome to Admin Portal, Raj Solanki.', 'success');
+      return { success: true };
+    } else {
+      showToast('Access Denied: Invalid Admin Email or Password!', 'error');
+      return { 
+        success: false, 
+        message: 'Invalid credentials. Only authorized administrator (rajsolanki23726@gmail.com) can access.' 
+      };
+    }
+  };
+
+  const adminLogout = () => {
+    setIsAdminLoggedIn(false);
+    localStorage.removeItem('tt_admin_auth');
+    setCurrentView('home');
+    showToast('Admin session closed. Switched to Customer Store.', 'info');
+  };
+
+  // Customer Google Authentication
+  const loginWithGoogle = (userData) => {
+    const user = {
+      name: userData?.name || 'Customer User',
+      email: userData?.email || 'customer@gmail.com',
+      avatar: userData?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData?.name || 'Customer')}&background=2874F0&color=fff`,
+      googleId: userData?.googleId || `g_${Date.now()}`
+    };
+    setCustomerUser(user);
+    localStorage.setItem('tt_google_user', JSON.stringify(user));
+    setIsGoogleLoginModalOpen(false);
+    showToast(`Signed in as ${user.name} via Google!`, 'success');
+    if (googleAuthCallback && typeof googleAuthCallback === 'function') {
+      googleAuthCallback();
+      setGoogleAuthCallback(null);
+    }
+  };
+
+  const logoutCustomer = () => {
+    setCustomerUser(null);
+    localStorage.removeItem('tt_google_user');
+    showToast('Signed out of Google account.', 'info');
+  };
+
+  const requireCustomerGoogleAuth = (callback) => {
+    if (customerUser) {
+      if (callback && typeof callback === 'function') callback();
+      return true;
+    }
+    setGoogleAuthCallback(() => callback);
+    setIsGoogleLoginModalOpen(true);
+    return false;
   };
 
   // Admin Actions
@@ -413,12 +499,25 @@ export const StoreProvider = ({ children }) => {
         toggleWishlist,
         isInWishlist,
 
-        // Admin
+        // Admin Auth & Management
+        isAdminLoggedIn,
+        adminLogin,
+        adminLogout,
+        isAdminLoginModalOpen,
+        setIsAdminLoginModalOpen,
         adminData,
         updateOrderStatus,
         verifyPayment,
         updateSettings,
         placeOrder,
+
+        // Customer Google Auth
+        customerUser,
+        loginWithGoogle,
+        logoutCustomer,
+        isGoogleLoginModalOpen,
+        setIsGoogleLoginModalOpen,
+        requireCustomerGoogleAuth,
 
         // Modals
         isCartOpen,
