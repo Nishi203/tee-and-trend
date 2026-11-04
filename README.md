@@ -98,16 +98,49 @@ TEE AND TREND is a custom, modern urban streetwear brand inspired by high-end fa
 
 ## 🛠️ Development & Build Commands
 
+### Running Full-Stack (Frontend + Backend)
+
+You can run both the Express backend and the Vite frontend simultaneously:
+
 ```bash
-# Install dependencies
-npm install
+# Terminal 1: Start Express Backend API (Port 5000)
+npm run server
 
-# Start local development server
+# Terminal 2: Start Vite Frontend (Port 3000)
 npm run dev
+```
 
+### Production Build & Preview
+
+```bash
 # Build production bundle
 npm run build
 
 # Preview production build locally
 npm run preview
 ```
+
+---
+
+## 🌐 Backend REST API Endpoints
+
+The backend runs on `http://localhost:5000` with automated JSON persistence in `server/data/db.json`:
+
+- `GET /api/health` — API service health & metadata
+- `GET /api/products` — Get all products (with category, fit, search, sort filters)
+- `GET /api/products/:id` — Get single product details
+- `POST /api/products` — Create new streetwear drop
+- `PUT /api/products/:id` — Update product details
+- `DELETE /api/products/:id` — Remove product from catalog
+- `POST /api/products/:id/restock` — Add stock units (+20)
+- `GET /api/orders` — List all orders
+- `POST /api/orders` — Create new order (auto-updates stock & payment status)
+- `PATCH /api/orders/:id/status` — Update order fulfillment (Processing, Shipped, Delivered)
+- `GET /api/payments` — Get transaction logs
+- `PATCH /api/payments/:refId/verify` — Verify UPI / card payments
+- `GET /api/customers` — List VIP customers & metrics
+- `GET /api/settings` — Get store settings (Raj Solanki details)
+- `PUT /api/settings` — Update store settings
+- `POST /api/newsletter` — Subscribe email to underground club
+- `GET /api/stats` — Dashboard metrics & weekly sales chart data
+
