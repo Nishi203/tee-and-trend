@@ -52,16 +52,23 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'teeandtrend_sec_8f93a1c5d7
 // ==================== POSTGRESQL PERSISTENCE POOL ====================
 const { Pool } = pg;
 let pgPool = null;
+const pgConnectionString =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.POSTGRES_PRISMA_URL ||
+  process.env.STORAGE_DATABASE_URL ||
+  process.env.STORAGE_POSTGRES_URL ||
+  '';
 const hasValidPgUrl = Boolean(
-  process.env.DATABASE_URL &&
-  !process.env.DATABASE_URL.includes('user:password@host') &&
-  !process.env.DATABASE_URL.includes('your_password')
+  pgConnectionString &&
+  !pgConnectionString.includes('user:password@host') &&
+  !pgConnectionString.includes('your_password')
 );
 
 if (hasValidPgUrl) {
   try {
     pgPool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: pgConnectionString,
       ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
       max: 10,
       idleTimeoutMillis: 30000,
