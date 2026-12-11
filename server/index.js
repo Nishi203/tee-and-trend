@@ -52,32 +52,61 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'teeandtrend_sec_8f93a1c5d7
 // ==================== POSTGRESQL PERSISTENCE POOL ====================
 const { Pool } = pg;
 let pgPool = null;
-const pgConnectionString =
-  process.env.DATABASE_URL ||
-  process.env.POSTGRES_URL ||
-  process.env.POSTGRES_PRISMA_URL ||
-  process.env.STORAGE_DATABASE_URL ||
-  process.env.STORAGE_POSTGRES_URL ||
-  '';
-const hasValidPgUrl = Boolean(
-  pgConnectionString &&
-  !pgConnectionString.includes('user:password@host') &&
-  !pgConnectionString.includes('your_password')
-);
+let lastPgError = '';
+
+const findPostgresEnvConnection = () => {
+  const priorityKeys = [
+    'DATABASE_URL',
+    'POSTGRES_URL',
+    'POSTGRES_PRISMA_URL',
+    'POSTGRES_URL_NON_POOLING',
+    'STORAGE_DATABASE_URL',
+    'STORAGE_POSTGRES_URL',
+    'STORAGE_POSTGRES_PRISMA_URL',
+    'NEON_DATABASE_URL'
+  ];
+  for (const key of priorityKeys) {
+    const val = String(process.env[key] || '').trim();
+    if (val && !val.includes('user:password@host') && !val.includes('your_password')) {
+      return { key, url: val };
+    }
+  }
+  for (const [key, val] of Object.entries(process.env)) {
+    if (
+      typeof val === 'string' &&
+      (val.startsWith('postgres://') || val.startsWith('postgresql://')) &&
+      !val.includes('user:password@host') &&
+      !val.includes('your_password')
+    ) {
+      return { key, url: val.trim() };
+    }
+  }
+  return { key: null, url: '' };
+};
+
+const { key: pgEnvKey, url: pgConnectionString } = findPostgresEnvConnection();
+const hasValidPgUrl = Boolean(pgConnectionString);
 
 if (hasValidPgUrl) {
   try {
+    const needsSsl =
+      process.env.NODE_ENV === 'production' ||
+      Boolean(process.env.VERCEL) ||
+      pgConnectionString.includes('sslmode=require') ||
+      pgConnectionString.includes('neon.tech');
     pgPool = new Pool({
       connectionString: pgConnectionString,
-      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+      ssl: needsSsl ? { rejectUnauthorized: false } : false,
       max: 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 8000
     });
     pgPool.on('error', (err) => {
+      lastPgError = err.message;
       console.error('[DB] PostgreSQL pool error:', err.message);
     });
   } catch (err) {
+    lastPgError = err.message;
     console.warn('[DB] PostgreSQL initialization notice:', err.message);
     pgPool = null;
   }
@@ -735,7 +764,9 @@ const initProductionStorage = async () => {
         [JSON.stringify(notificationsMemoryCache)]
       );
     }
+    lastPgError = '';
   } catch (err) {
+    lastPgError = err.message;
     console.warn('[STORAGE] PostgreSQL sync failed, continuing with local JSON storage:', err.message);
   }
 };
@@ -1387,6 +1418,8 @@ app.get('/api/health', (req, res) => {
     service: 'TEE AND TREND Streetwear API',
     founder: 'Raj Solanki',
     tagline: 'WEAR YOUR VIBE.',
+    storage: pgPool && !lastPgError ? 'postgresql' : 'json-file',
+    pgEnvDetected: Boolean(pgEnvKey),
     timestamp: new Date().toISOString()
   });
 });
