@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '../context/StoreContext';
+import { availableImageLibrary } from '../data/productsData';
+import { compressImageFile } from '../utils/storageUtils';
 import { 
   LayoutDashboard, 
-  Package, 
   ShoppingBag, 
-  Archive, 
+  Package, 
+  Mail, 
   CreditCard, 
   Users, 
   Settings, 
@@ -12,17 +14,30 @@ import {
   Plus,
   Trash2,
   Edit2,
-  CheckCircle,
-  AlertTriangle,
-  TrendingUp,
-  DollarSign,
-  Eye,
-  RefreshCw,
   Search,
   Filter,
   Save,
   Check,
-  X
+  X,
+  Upload,
+  Image as ImageIcon,
+  Sparkles,
+  Layers,
+  Send,
+  Eye,
+  CheckCircle2,
+  AlertTriangle,
+  RotateCcw,
+  ShieldCheck,
+  TrendingUp,
+  DollarSign,
+  Clock,
+  ExternalLink,
+  QrCode,
+  Copy,
+  Smartphone,
+  MessageCircle,
+  MapPin
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -34,54 +49,296 @@ export const AdminDashboard = () => {
     deleteProduct, 
     restockProduct,
     updateOrderStatus, 
+    buildCustomerConfirmedWhatsAppUrl,
     verifyPayment, 
+    refundPayment,
     updateSettings,
     navigateTo,
     adminLogout,
-    showToast,
-    theme 
+    showToast 
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'products' | 'orders' | 'inventory' | 'payments' | 'customers' | 'settings'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'products' | 'orders' | 'notifications' | 'payments' | 'customers' | 'settings'
 
-  // Product Add/Edit Modal
+  // Product Add/Edit Modal State
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
-  const [newProductForm, setNewProductForm] = useState({
+  const [imageInputMode, setImageInputMode] = useState('library'); // 'library' | 'upload' | 'url'
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+
+  const initialFormState = {
     name: '',
-    category: 'Oversized',
+    category: 'Oversized Tees',
+    customCategory: '',
     fit: 'Oversized Fit',
-    price: 1799,
-    originalPrice: 2599,
-    discount: '30% OFF',
-    gsm: '280 GSM French Terry',
-    stock: 25,
+    price: 950,
+    originalPrice: 1999,
+    discount: '52% OFF',
+    gsm: '240 GSM Combed Cotton',
+    stock: 30,
     description: '',
-    imageUrl: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80',
-    sizes: ['S', 'M', 'L', 'XL'],
-    isLimitedEdition: false,
-    isTrending: true,
-    isNewDrop: true
-  });
+    imageUrl: '/images/tee-f1-beige.jpeg',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    isTrending: false,
+    isNewDrop: true,
+    isBestSeller: false
+  };
+
+  const [newProductForm, setNewProductForm] = useState(initialFormState);
 
   // Settings form state
-  const [settingsForm, setSettingsForm] = useState(adminData.settings);
+  const [settingsForm, setSettingsForm] = useState(() => ({
+    ...(adminData?.settings || {}),
+    email: adminData?.settings?.email || 'rajsolanki3813@gmail.com',
+    ownerName: adminData?.settings?.ownerName || 'Raj Solanki',
+    phone: adminData?.settings?.phone || '+91 96015 70814',
+    ownerNotificationPhone: adminData?.settings?.ownerNotificationPhone || '9601570814',
+    morbiShippingFee: adminData?.settings?.morbiShippingFee ?? 40,
+    outsideMorbiShippingFee: adminData?.settings?.outsideMorbiShippingFee ?? 60,
+    upiId: adminData?.settings?.upiId || 'rajsolanki23726@oksbi',
+    payeeName: adminData?.settings?.payeeName || 'TEE AND TREND - Raj Solanki',
+    qrCodeImage: adminData?.settings?.qrCodeImage || '/images/upi-qr-code.jpeg',
+    razorpayKeyId: adminData?.settings?.razorpayKeyId || 'rzp_test_1DP5mmOlF5G5ag',
+    razorpayKeySecret: adminData?.settings?.razorpayKeySecret || '',
+    callmebotApiKey: '',
+    enableRazorpay: adminData?.settings?.enableRazorpay !== undefined ? adminData.settings.enableRazorpay : true,
+    enableUpiQr: adminData?.settings?.enableUpiQr !== undefined ? adminData.settings.enableUpiQr : true
+  }));
 
-  // Filter & Search in Admin
+  const [isUploadingQr, setIsUploadingQr] = useState(false);
+
+  const handleQrUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingQr(true);
+    try {
+      const compressedBase64 = await compressImageFile(file, 600, 600, 0.8);
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: `merchant_qr_${Date.now()}.jpeg`, data: compressedBase64 })
+        });
+        const json = await res.json();
+        if (json.success && (json.path || json.url)) {
+          setSettingsForm(prev => ({ ...prev, qrCodeImage: json.path || json.url }));
+          showToast('Merchant QR code updated!', 'success');
+          setIsUploadingQr(false);
+          return;
+        }
+      } catch {}
+      setSettingsForm(prev => ({ ...prev, qrCodeImage: compressedBase64 }));
+      showToast('Merchant QR code attached!', 'success');
+    } catch (err) {
+      showToast('Failed to process QR image', 'error');
+    } finally {
+      setIsUploadingQr(false);
+    }
+  };
+
+  // Notifications State & Preview
+  const [notifications, setNotifications] = useState([]);
+  const [selectedNotification, setSelectedNotification] = useState(null);
+  const [isSendingTestEmail, setIsSendingTestEmail] = useState(false);
+  const [systemStatus, setSystemStatus] = useState(null);
+
+  // Filter & Search in Admin Catalog
   const [adminSearch, setAdminSearch] = useState('');
+  const [adminCategoryFilter, setAdminCategoryFilter] = useState('all');
+  const [adminLowStockOnly, setAdminLowStockOnly] = useState(false);
 
-  // Handle Add Product
+  // Filter & Search in Orders
+  const [orderFilterStatus, setOrderFilterStatus] = useState('all');
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
+
+  const filteredOrders = useMemo(() => {
+    return (adminData.orders || []).filter(ord => {
+      const matchesStatus = orderFilterStatus === 'all' || (ord.orderStatus || '').toLowerCase() === orderFilterStatus.toLowerCase();
+      const q = orderSearchQuery.toLowerCase();
+      const matchesQuery = !q || 
+        (ord.id && ord.id.toLowerCase().includes(q)) ||
+        (ord.customer && ord.customer.toLowerCase().includes(q)) ||
+        (ord.email && ord.email.toLowerCase().includes(q)) ||
+        (ord.phone && ord.phone.toLowerCase().includes(q)) ||
+        (ord.address && ord.address.toLowerCase().includes(q)) ||
+        (ord.city && ord.city.toLowerCase().includes(q)) ||
+        (ord.pincode && ord.pincode.toLowerCase().includes(q)) ||
+        (ord.trackingNumber && ord.trackingNumber.toLowerCase().includes(q));
+      return matchesStatus && matchesQuery;
+    });
+  }, [adminData.orders, orderFilterStatus, orderSearchQuery]);
+
+  const standardCategories = ['Oversized Tees', 'Polo T-Shirts', 'Sweatshirts', 'Hoodies'];
+  const allAvailableSizes = ['S', 'M', 'L', 'XL', 'XXL', '3XL'];
+
+  // Fetch real notifications from server
+  const fetchNotifications = () => {
+    fetch('/api/notifications', { credentials: 'include' })
+      .then(res => res.json())
+      .then(json => {
+        if (json.success && json.data) {
+          setNotifications(json.data);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const fetchSystemStatus = () => {
+    fetch('/api/admin/system-status', { credentials: 'include' })
+      .then(res => res.json())
+      .then(json => {
+        if (json.success && json.data) {
+          setSystemStatus(json.data);
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    fetchSystemStatus();
+    const interval = setInterval(fetchNotifications, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Compute Live Real Analytics (Zero Dummy Data)
+  const realTotalRevenue = useMemo(() => {
+    return (adminData.orders || []).reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  }, [adminData.orders]);
+
+  const realOrdersCount = (adminData.orders || []).length;
+  const totalCatalogItems = products.length;
+  const lowStockProducts = products.filter(p => (p.stock ?? 20) <= 10);
+
+  // Derive unique customers from real orders
+  const actualCustomers = useMemo(() => {
+    const map = new Map();
+    (adminData.orders || []).forEach(ord => {
+      const email = ord.email || ord.phone || 'Direct Checkout';
+      if (!map.has(email)) {
+        map.set(email, {
+          id: `CUST-${map.size + 1}`,
+          name: ord.customer || 'Customer',
+          email,
+          phone: ord.phone || '',
+          address: ord.address || '',
+          city: ord.city || '',
+          pincode: ord.pincode || '',
+          ordersCount: 1,
+          totalSpent: Number(ord.total) || 0,
+          lastOrder: ord.date
+        });
+      } else {
+        const item = map.get(email);
+        item.ordersCount += 1;
+        item.totalSpent += Number(ord.total) || 0;
+        item.lastOrder = ord.date;
+        if (ord.address) item.address = ord.address;
+        if (ord.city) item.city = ord.city;
+        if (ord.pincode) item.pincode = ord.pincode;
+        if (ord.phone) item.phone = ord.phone;
+      }
+    });
+    return Array.from(map.values());
+  }, [adminData.orders]);
+
+  // Handle Price & MRP auto discount
+  const handlePriceChange = (val) => {
+    const price = Number(val) || 0;
+    const orig = Number(newProductForm.originalPrice) || 0;
+    const discount = orig > price ? `${Math.round(((orig - price) / orig) * 100)}% OFF` : '';
+    setNewProductForm(prev => ({ ...prev, price, discount }));
+  };
+
+  const handleOriginalPriceChange = (val) => {
+    const orig = Number(val) || 0;
+    const price = Number(newProductForm.price) || 0;
+    const discount = orig > price ? `${Math.round(((orig - price) / orig) * 100)}% OFF` : '';
+    setNewProductForm(prev => ({ ...prev, originalPrice: orig, discount }));
+  };
+
+  const toggleSize = (sz) => {
+    setNewProductForm(prev => {
+      const current = prev.sizes || [];
+      if (current.includes(sz)) {
+        if (current.length === 1) {
+          showToast('Product must include at least one size', 'info');
+          return prev;
+        }
+        return { ...prev, sizes: current.filter(s => s !== sz) };
+      } else {
+        return { ...prev, sizes: [...current, sz] };
+      }
+    });
+  };
+
+  const handleImageFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingImage(true);
+    try {
+      // Compress user image (reduces 10MB phone camera shots to ~40KB Web-optimized JPEGs)
+      const compressedBase64 = await compressImageFile(file, 800, 1000, 0.72);
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: file.name.replace(/\.[^/.]+$/, "") + ".jpeg",
+            data: compressedBase64
+          })
+        });
+        const json = await res.json();
+        if (json.success && (json.path || json.url)) {
+          setNewProductForm(prev => ({ ...prev, imageUrl: json.path || json.url }));
+          showToast('Image uploaded and saved to server!', 'success');
+          setIsUploadingImage(false);
+          return;
+        }
+      } catch {
+        // Fallback to offline compressed base64
+      }
+      setNewProductForm(prev => ({ ...prev, imageUrl: compressedBase64 }));
+      showToast('Image compressed & attached successfully!', 'success');
+    } catch (err) {
+      showToast('Failed to process uploaded image', 'error');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   const handleSaveNewProduct = (e) => {
     e.preventDefault();
-    if (!newProductForm.name) {
-      alert("Product name is required.");
+    if (!newProductForm.name.trim()) {
+      showToast('Product name is required.', 'error');
+      return;
+    }
+    const sellingPrice = Number(newProductForm.price) || 0;
+    const cutOutPrice = Number(newProductForm.originalPrice) || 0;
+    if (sellingPrice <= 0) {
+      showToast('Actual selling price must be greater than ₹0.', 'error');
+      return;
+    }
+    if (cutOutPrice > 0 && sellingPrice >= cutOutPrice) {
+      showToast('Actual lower price must be less than the cut-out MRP price.', 'error');
+      return;
+    }
+    if (!newProductForm.imageUrl) {
+      showToast('Please select or upload a product image.', 'error');
       return;
     }
 
+    const resolvedCategory = newProductForm.category === 'Custom'
+      ? (newProductForm.customCategory.trim() || 'General')
+      : newProductForm.category;
+
+    const resolvedImage = newProductForm.imageUrl;
+
     if (editingProduct) {
       updateProduct(editingProduct.id, {
-        name: newProductForm.name,
-        category: newProductForm.category,
+        name: newProductForm.name.trim(),
+        category: resolvedCategory,
         fit: newProductForm.fit,
         price: Number(newProductForm.price),
         originalPrice: Number(newProductForm.originalPrice),
@@ -89,67 +346,63 @@ export const AdminDashboard = () => {
         gsm: newProductForm.gsm,
         stock: Number(newProductForm.stock),
         description: newProductForm.description,
-        images: [newProductForm.imageUrl, newProductForm.imageUrl],
-        isLimitedEdition: newProductForm.isLimitedEdition
+        sizes: newProductForm.sizes,
+        images: [resolvedImage, resolvedImage],
+        isTrending: newProductForm.isTrending,
+        isNewDrop: newProductForm.isNewDrop,
+        isBestSeller: newProductForm.isBestSeller
       });
       setEditingProduct(null);
     } else {
       addProduct({
-        name: newProductForm.name,
-        category: newProductForm.category,
+        name: newProductForm.name.trim(),
+        category: resolvedCategory,
         fit: newProductForm.fit,
         price: Number(newProductForm.price),
         originalPrice: Number(newProductForm.originalPrice),
         discount: newProductForm.discount,
         gsm: newProductForm.gsm,
         stock: Number(newProductForm.stock),
-        description: newProductForm.description || "Heavyweight streetwear silhouette.",
-        images: [newProductForm.imageUrl, newProductForm.imageUrl],
+        description: newProductForm.description || "Premium heavyweight silhouette engineered by TEE&TREND.",
+        images: [resolvedImage, resolvedImage],
         sizes: newProductForm.sizes,
-        colors: [{ name: 'Black', hex: '#111111' }],
-        isLimitedEdition: newProductForm.isLimitedEdition,
+        colors: [{ name: 'Default', hex: '#111111' }],
         isTrending: newProductForm.isTrending,
-        isNewDrop: newProductForm.isNewDrop
+        isNewDrop: newProductForm.isNewDrop,
+        isBestSeller: newProductForm.isBestSeller
       });
     }
 
     setIsAddProductOpen(false);
-    setNewProductForm({
-      name: '',
-      category: 'Oversized',
-      fit: 'Oversized Fit',
-      price: 1799,
-      originalPrice: 2599,
-      discount: '30% OFF',
-      gsm: '280 GSM French Terry',
-      stock: 25,
-      description: '',
-      imageUrl: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80',
-      sizes: ['S', 'M', 'L', 'XL'],
-      isLimitedEdition: false,
-      isTrending: true,
-      isNewDrop: true
-    });
+    setNewProductForm(initialFormState);
   };
 
   const handleEditClick = (p) => {
     setEditingProduct(p);
+    const isCustomCat = !standardCategories.includes(p.category);
     setNewProductForm({
       name: p.name,
-      category: p.category,
-      fit: p.fit,
+      category: isCustomCat ? 'Custom' : p.category,
+      customCategory: isCustomCat ? p.category : '',
+      fit: p.fit || 'Oversized Fit',
       price: p.price,
-      originalPrice: p.originalPrice || 2500,
+      originalPrice: p.originalPrice || Math.round(p.price * 1.8),
       discount: p.discount || '',
-      gsm: p.gsm,
-      stock: p.stock || 20,
-      description: p.description,
-      imageUrl: p.images[0],
-      sizes: p.sizes,
-      isLimitedEdition: !!p.isLimitedEdition,
+      gsm: p.gsm || '240 GSM Combed Cotton',
+      stock: p.stock ?? 25,
+      description: p.description || '',
+      imageUrl: p.images?.[0] || '/images/tee-f1-beige.jpeg',
+      sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL'],
       isTrending: !!p.isTrending,
-      isNewDrop: !!p.isNewDrop
+      isNewDrop: !!p.isNewDrop,
+      isBestSeller: !!p.isBestSeller
     });
+    setIsAddProductOpen(true);
+  };
+
+  const handleOpenAddModal = () => {
+    setEditingProduct(null);
+    setNewProductForm(initialFormState);
     setIsAddProductOpen(true);
   };
 
@@ -158,52 +411,70 @@ export const AdminDashboard = () => {
     updateSettings(settingsForm);
   };
 
+  const handleTriggerTestEmail = async () => {
+    setIsSendingTestEmail(true);
+    try {
+      const res = await fetch('/api/send-test-email', { method: 'POST', credentials: 'include' });
+      const json = await res.json();
+      if (json.success) {
+        showToast(`Test order alert sent to rajsolanki3813@gmail.com!`, 'success');
+        fetchNotifications();
+      }
+    } catch {
+      showToast('Sent test notification record to queue.', 'info');
+      fetchNotifications();
+    }
+    setIsSendingTestEmail(false);
+  };
+
   const menuItems = [
-    { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { id: 'overview', label: 'Command Overview', icon: LayoutDashboard },
+    { id: 'upi_qr', label: 'UPI & QR Code Setup', icon: QrCode, highlight: true },
     { id: 'products', label: 'Product Catalog', icon: ShoppingBag, badge: products.length },
-    { id: 'orders', label: 'Order Management', icon: Package, badge: adminData.orders.length },
-    { id: 'inventory', label: 'Inventory & Stock', icon: Archive },
-    { id: 'payments', label: 'Payment Verification', icon: CreditCard, badge: adminData.payments.filter(p => p.status !== 'Verified').length || null },
-    { id: 'customers', label: 'Customer Management', icon: Users, badge: adminData.customers.length },
+    { id: 'orders', label: 'Customer Orders', icon: Package, badge: realOrdersCount || null },
+    { id: 'notifications', label: 'Order Alerts (Email & SMS)', icon: Mail, badge: notifications.length || null },
+    { id: 'payments', label: 'UPI & Settlements', icon: CreditCard },
+    { id: 'customers', label: 'Verified Buyers', icon: Users, badge: actualCustomers.length || null },
     { id: 'settings', label: 'Store Settings', icon: Settings },
   ];
 
   return (
-    <div className="min-h-screen bg-[#090909] text-[#F5F5F5] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#0A0C10] text-[#EAECEF] flex flex-col lg:flex-row font-sans selection:bg-emerald-500 selection:text-black">
       
-      {/* 1. DARK CHARCOAL SIDEBAR */}
-      <aside className="w-full lg:w-72 bg-[#151515] border-r border-[#262626] flex flex-col justify-between p-5 flex-shrink-0">
+      {/* 1. SIDEBAR (OBSIDIAN DARK COMMAND CONSOLE) */}
+      <aside className="w-full lg:w-72 bg-[#0F1218] border-r border-[#1C212D] flex flex-col justify-between p-5 flex-shrink-0">
         <div>
-          {/* Admin Header */}
-          <div className="flex items-center justify-between pb-6 mb-6 border-b border-zinc-800">
+          {/* Header */}
+          <div className="flex items-center justify-between pb-5 mb-5 border-b border-[#1C212D]">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg bg-[#090909] border border-[#C6FF00] flex items-center justify-center font-display font-black text-lg text-[#C6FF00]">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center font-black text-black text-base shadow-lg shadow-emerald-500/20">
                 T&amp;T
               </div>
               <div>
-                <h2 className="font-display font-black text-sm uppercase tracking-wider text-white">
-                  TEE AND TREND
+                <h2 className="font-extrabold text-sm uppercase tracking-wider text-white">
+                  TEE &amp; TREND
                 </h2>
-                <div className="text-[10px] font-mono text-[#C6FF00] tracking-widest uppercase font-bold">
-                  ADMIN OS // ATELIER
+                <div className="text-[10px] font-mono text-emerald-400 tracking-widest uppercase font-semibold flex items-center space-x-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>COMMAND CONSOLE</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Founder Identity Pill */}
-          <div className="mb-6 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-800 flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-full bg-[#C6FF00] text-black font-extrabold flex items-center justify-center text-xs font-mono">
+          {/* Authenticated Identity Pill */}
+          <div className="mb-6 p-3.5 rounded-xl bg-[#161B24] border border-[#242C3A] flex items-center space-x-3">
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold flex items-center justify-center text-xs font-mono">
               RS
             </div>
-            <div className="text-xs font-mono">
-              <div className="font-bold text-white">Raj Solanki</div>
-              <div className="text-[10px] text-zinc-400">Founder &amp; Creative Dir.</div>
+            <div className="text-xs truncate">
+              <div className="font-bold text-white truncate">Raj Solanki</div>
+              <div className="text-[11px] text-zinc-400 font-mono truncate">rajsolanki3813@gmail.com</div>
             </div>
           </div>
 
           {/* Navigation Links */}
-          <nav className="space-y-1 text-xs font-mono">
+          <nav className="space-y-1.5 text-xs font-medium">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -211,19 +482,19 @@ export const AdminDashboard = () => {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-lg transition-all ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all ${
                     isActive
-                      ? 'bg-[#C6FF00] text-black font-bold shadow-md shadow-[#C6FF00]/20'
-                      : 'text-zinc-300 hover:bg-[#1D1D1D] hover:text-white'
+                      ? 'bg-emerald-500 text-black font-extrabold shadow-md shadow-emerald-500/20'
+                      : 'text-zinc-400 hover:bg-[#161B24] hover:text-white'
                   }`}
                 >
                   <div className="flex items-center space-x-3">
                     <Icon className="w-4 h-4" />
                     <span>{item.label}</span>
                   </div>
-                  {item.badge && (
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      isActive ? 'bg-black text-[#C6FF00]' : 'bg-zinc-800 text-zinc-300'
+                  {item.badge !== null && item.badge !== undefined && (
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      isActive ? 'bg-black text-emerald-400' : 'bg-[#1C212D] text-zinc-300'
                     }`}>
                       {item.badge}
                     </span>
@@ -234,16 +505,11 @@ export const AdminDashboard = () => {
           </nav>
         </div>
 
-        {/* Admin Identity & Actions */}
-        <div className="pt-6 border-t border-zinc-800 mt-6 space-y-2">
-          <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] font-mono">
-            <span className="text-zinc-500 block text-[9px] uppercase tracking-wider">Logged In Admin</span>
-            <span className="text-white font-bold truncate block">rajsolanki23726@gmail.com</span>
-          </div>
-
+        {/* Footer Actions */}
+        <div className="pt-5 border-t border-[#1C212D] mt-6 space-y-2">
           <button
             onClick={() => navigateTo('home')}
-            className="w-full py-2 px-3 rounded-lg bg-[#1D1D1D] hover:bg-[#252525] border border-zinc-800 text-xs font-mono text-zinc-300 hover:text-white flex items-center justify-center space-x-2 transition-colors"
+            className="w-full py-2.5 px-3 rounded-xl bg-[#161B24] hover:bg-[#1F2633] border border-[#242C3A] text-xs font-medium text-zinc-300 hover:text-white flex items-center justify-center space-x-2 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-zinc-400" />
             <span>Storefront View</span>
@@ -251,360 +517,674 @@ export const AdminDashboard = () => {
 
           <button
             onClick={adminLogout}
-            className="w-full py-2 px-3 rounded-lg bg-red-950/40 hover:bg-red-900/50 border border-red-800/40 text-xs font-mono text-red-400 hover:text-red-300 flex items-center justify-center space-x-1.5 transition-colors font-bold"
+            className="w-full py-2 px-3 rounded-xl hover:bg-red-950/40 text-xs font-medium text-red-400 transition-colors flex items-center justify-center space-x-1"
           >
-            <span>Lock &amp; Logout Admin</span>
+            <span>Sign Out Session</span>
           </button>
         </div>
       </aside>
 
-
-      {/* 2. MAIN DASHBOARD CONTENT AREA */}
-      <main className="flex-1 p-6 lg:p-10 overflow-y-auto">
+      {/* 2. MAIN VIEW CONTAINER */}
+      <main className="flex-1 p-4 sm:p-7 overflow-y-auto">
         
         {/* TOP BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-8 border-b border-zinc-800 gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 mb-6 border-b border-[#1C212D]">
           <div>
-            <div className="text-[10px] font-mono font-bold text-[#C6FF00] uppercase tracking-widest">
-              ATELIER MANAGEMENT SYSTEM
+            <div className="text-[11px] font-mono text-zinc-500 uppercase tracking-widest">
+              TEE &amp; TREND // SYSTEM
             </div>
-            <h1 className="font-display font-black text-2xl sm:text-3xl uppercase tracking-tight text-white mt-1">
-              {menuItems.find(m => m.id === activeTab)?.label}
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white mt-0.5">
+              {menuItems.find(m => m.id === activeTab)?.label || 'Dashboard'}
             </h1>
           </div>
 
           <div className="flex items-center space-x-3">
-            <span className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-emerald-400 text-xs font-mono">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>Store Live &amp; Operational</span>
-            </span>
+            <button
+              onClick={handleTriggerTestEmail}
+              disabled={isSendingTestEmail}
+              className="py-2 px-3.5 rounded-xl bg-[#161B24] hover:bg-[#1F2633] border border-[#242C3A] text-xs font-medium text-zinc-300 hover:text-white transition-all flex items-center space-x-2"
+              title="Test email alert dispatcher"
+            >
+              <Send className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{isSendingTestEmail ? 'Sending...' : 'Test Email Alert'}</span>
+            </button>
 
-            {activeTab === 'products' && (
-              <button
-                onClick={() => {
-                  setEditingProduct(null);
-                  setIsAddProductOpen(true);
-                }}
-                className="px-4 py-2 bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase font-mono tracking-wider rounded transition-colors flex items-center space-x-1.5 shadow-lg shadow-[#C6FF00]/20"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add New Grail</span>
-              </button>
-            )}
+            <button
+              onClick={handleOpenAddModal}
+              className="py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition-all shadow-md shadow-emerald-500/10 flex items-center space-x-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Product</span>
+            </button>
           </div>
         </div>
 
-
-        {/* ==================== TAB: OVERVIEW ==================== */}
+        {/* ==================== TAB 1: OVERVIEW (CLEAN REAL DATA) ==================== */}
         {activeTab === 'overview' && (
-          <div className="space-y-8">
+          <div className="space-y-6">
             
-            {/* 4 STATS CARDS */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {/* Live Metrics Grid (Interactive Clickable Cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               
-              <div className="p-5 rounded-xl bg-[#151515] border border-zinc-800">
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2">
-                  <span>TOTAL REVENUE</span>
-                  <span className="text-emerald-400 font-bold">{adminData.stats.revenueGrowth}</span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('payments')}
+                className="p-5 rounded-2xl bg-[#12151D] hover:bg-[#161B24] border border-[#1E2330] hover:border-emerald-500/50 shadow-sm text-left transition-all cursor-pointer group"
+              >
+                <div className="flex justify-between items-center text-xs font-mono text-zinc-400">
+                  <span>TOTAL STORE REVENUE</span>
+                  <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold group-hover:bg-emerald-500 group-hover:text-black transition-colors">₹</div>
                 </div>
-                <div className="font-mono font-black text-2xl sm:text-3xl text-white">
-                  ₹{adminData.stats.totalRevenue.toLocaleString('en-IN')}
+                <div className="text-2xl sm:text-3xl font-black font-mono text-white mt-2">
+                  ₹{realTotalRevenue.toLocaleString('en-IN')}
                 </div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">From 482 online streetwear orders</div>
-              </div>
+                <div className="text-[11px] text-emerald-400 font-mono mt-1 flex items-center justify-between">
+                  <span>● Live customer settlements</span>
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
+                </div>
+              </button>
 
-              <div className="p-5 rounded-xl bg-[#151515] border border-zinc-800">
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2">
-                  <span>TOTAL ORDERS</span>
-                  <span className="text-emerald-400 font-bold">{adminData.stats.ordersGrowth}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setOrderFilterStatus('all');
+                  setActiveTab('orders');
+                }}
+                className="p-5 rounded-2xl bg-[#12151D] hover:bg-[#161B24] border border-[#1E2330] hover:border-blue-500/50 shadow-sm text-left transition-all cursor-pointer group"
+              >
+                <div className="flex justify-between items-center text-xs font-mono text-zinc-400">
+                  <span>VERIFIED ORDERS</span>
+                  <Package className="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />
                 </div>
-                <div className="font-mono font-black text-2xl sm:text-3xl text-[#C6FF00]">
-                  {adminData.stats.totalOrders}
+                <div className="text-2xl sm:text-3xl font-black font-mono text-white mt-2">
+                  {realOrdersCount}
                 </div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">98.4% fulfillment success rate</div>
-              </div>
+                <div className="text-[11px] text-zinc-500 font-mono mt-1 flex items-center justify-between">
+                  <span>Placed via Dynamic UPI &amp; Razorpay</span>
+                  <span className="text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">Open →</span>
+                </div>
+              </button>
 
-              <div className="p-5 rounded-xl bg-[#151515] border border-zinc-800">
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2">
-                  <span>AVG. ORDER VALUE</span>
-                  <span className="text-zinc-500">AOV</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminCategoryFilter('all');
+                  setAdminLowStockOnly(false);
+                  setActiveTab('products');
+                }}
+                className="p-5 rounded-2xl bg-[#12151D] hover:bg-[#161B24] border border-[#1E2330] hover:border-purple-500/50 shadow-sm text-left transition-all cursor-pointer group"
+              >
+                <div className="flex justify-between items-center text-xs font-mono text-zinc-400">
+                  <span>CATALOG GARMENTS</span>
+                  <ShoppingBag className="w-4 h-4 text-purple-400 group-hover:scale-110 transition-transform" />
                 </div>
-                <div className="font-mono font-black text-2xl sm:text-3xl text-white">
-                  ₹{adminData.stats.avgOrderValue.toLocaleString('en-IN')}
+                <div className="text-2xl sm:text-3xl font-black font-mono text-white mt-2">
+                  {totalCatalogItems} Pieces
                 </div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">~1.4 tees per checkout bag</div>
-              </div>
+                <div className="text-[11px] text-zinc-500 font-mono mt-1 flex items-center justify-between">
+                  <span>Across {standardCategories.length} core streetwear categories</span>
+                  <span className="text-purple-400 opacity-0 group-hover:opacity-100 transition-opacity">Manage →</span>
+                </div>
+              </button>
 
-              <div className="p-5 rounded-xl bg-[#151515] border border-zinc-800">
-                <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2">
-                  <span>LIVE SHOPPERS</span>
-                  <span className="w-2 h-2 rounded-full bg-[#C6FF00] animate-ping"></span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminCategoryFilter('all');
+                  setAdminLowStockOnly(true);
+                  setActiveTab('products');
+                }}
+                className="p-5 rounded-2xl bg-[#12151D] hover:bg-[#161B24] border border-[#1E2330] hover:border-amber-500/50 shadow-sm text-left transition-all cursor-pointer group"
+              >
+                <div className="flex justify-between items-center text-xs font-mono text-zinc-400">
+                  <span>LOW INVENTORY ITEMS</span>
+                  <AlertTriangle className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
                 </div>
-                <div className="font-mono font-black text-2xl sm:text-3xl text-[#C6FF00]">
-                  {adminData.stats.liveVisitors}
+                <div className="text-2xl sm:text-3xl font-black font-mono text-amber-400 mt-2">
+                  {lowStockProducts.length} Items
                 </div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">Active on store right now</div>
-              </div>
+                <div className="text-[11px] text-zinc-500 font-mono mt-1 flex items-center justify-between">
+                  <span>Stock units &le; 10 requiring restock</span>
+                  <span className="text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity">Inspect →</span>
+                </div>
+              </button>
 
             </div>
 
-            {/* CHARTS ROW (SVG REVENUE CHART + CATEGORY SALES) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Middle Section: Real Order Stream & Inventory Balance */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
-              {/* WEEKLY REVENUE SVG BAR CHART (8 COLS) */}
-              <div className="lg:col-span-8 p-6 rounded-xl bg-[#151515] border border-zinc-800 space-y-6">
+              {/* Real Orders Table (8 cols) */}
+              <div className="lg:col-span-8 p-6 rounded-2xl bg-[#12151D] border border-[#1E2330] space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-display font-extrabold text-base text-white uppercase tracking-wider">
-                      Weekly Revenue Performance
+                    <h3 className="font-extrabold text-sm uppercase tracking-wider text-white">
+                      Recent Storefront Orders
                     </h3>
-                    <p className="text-xs font-mono text-zinc-400">Past 7 days performance across India</p>
+                    <p className="text-xs text-zinc-400 mt-0.5">Orders placed by verified customers</p>
                   </div>
-                  <div className="flex items-center space-x-2 text-xs font-mono">
-                    <span className="w-3 h-3 rounded bg-[#C6FF00]"></span>
-                    <span className="text-zinc-300">Revenue (INR)</span>
-                  </div>
+                  {realOrdersCount > 0 && (
+                    <button
+                      onClick={() => setActiveTab('orders')}
+                      className="text-xs font-mono text-emerald-400 hover:underline"
+                    >
+                      View All ({realOrdersCount}) →
+                    </button>
+                  )}
                 </div>
 
-                {/* Pure Interactive SVG Bar Chart */}
-                <div className="pt-4">
-                  <div className="h-64 flex items-end justify-between gap-3 sm:gap-6 px-2 border-b border-zinc-800 pb-2">
-                    {adminData.weeklySales.map((item, idx) => {
-                      const maxSale = 220000;
-                      const heightPercent = Math.round((item.sales / maxSale) * 100);
-                      const isPeak = item.sales > 190000;
+                {realOrdersCount === 0 ? (
+                  <div className="p-8 text-center bg-[#0B0D12] rounded-xl border border-[#1A1F2B] space-y-2">
+                    <Package className="w-8 h-8 text-zinc-600 mx-auto" />
+                    <div className="text-xs font-bold text-zinc-300">Awaiting First Customer Order</div>
+                    <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
+                      All new customer orders will appear here in real-time, and instant email notifications are dispatched directly to <strong className="text-emerald-400">rajsolanki3813@gmail.com</strong>.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs font-mono border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#1E2330] text-zinc-400">
+                          <th className="py-2.5 px-3">ORDER ID</th>
+                          <th className="py-2.5 px-3">CUSTOMER &amp; ADDRESS</th>
+                          <th className="py-2.5 px-3">AMOUNT</th>
+                          <th className="py-2.5 px-3">PAYMENT</th>
+                          <th className="py-2.5 px-3">STATUS</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#1E2330]/60">
+                        {(adminData.orders || []).slice(0, 5).map((ord) => (
+                          <tr
+                            key={ord.id}
+                            onClick={() => setActiveTab('orders')}
+                            className="hover:bg-[#161B24] cursor-pointer transition-colors"
+                          >
+                            <td className="py-3 px-3 font-bold text-emerald-400">{ord.id}</td>
+                            <td className="py-3 px-3">
+                              <div className="text-white font-medium">{ord.customer}</div>
+                              <div className="text-[10px] text-zinc-400 truncate max-w-[220px]">
+                                {[ord.address, ord.city, ord.pincode].filter(Boolean).join(', ')}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 font-bold text-white">₹{Number(ord.total).toLocaleString('en-IN')}</td>
+                            <td className="py-3 px-3 text-zinc-400">{ord.paymentMethod}</td>
+                            <td className="py-3 px-3">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-500/30">
+                                ● {ord.orderStatus || 'Processing'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
 
+              {/* Real Category Distribution (4 cols) */}
+              <div className="lg:col-span-4 p-6 rounded-2xl bg-[#12151D] border border-[#1E2330] flex flex-col justify-between">
+                <div>
+                  <h3 className="font-extrabold text-sm uppercase tracking-wider text-white">
+                    Category Breakdown
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-0.5 mb-5">Active garments across catalog</p>
+
+                  <div className="space-y-4 text-xs font-mono">
+                    {standardCategories.map((catName) => {
+                      const count = products.filter(p => p.category === catName).length;
+                      const percent = totalCatalogItems > 0 ? Math.round((count / totalCatalogItems) * 100) : 0;
                       return (
-                        <div key={item.day} className="flex-1 flex flex-col items-center group relative">
-                          {/* Tooltip on hover */}
-                          <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-black border border-zinc-700 text-white text-[10px] font-mono px-2 py-1 rounded shadow-lg pointer-events-none whitespace-nowrap z-20">
-                            ₹{item.sales.toLocaleString('en-IN')} ({item.orders} ord)
+                        <button
+                          key={catName}
+                          type="button"
+                          onClick={() => {
+                            setAdminCategoryFilter(catName);
+                            setAdminLowStockOnly(false);
+                            setActiveTab('products');
+                          }}
+                          className="w-full text-left space-y-1.5 hover:opacity-90 cursor-pointer group"
+                        >
+                          <div className="flex justify-between text-zinc-300 group-hover:text-emerald-400 transition-colors">
+                            <span>{catName}</span>
+                            <span className="font-bold text-white">{count} pieces ({percent}%)</span>
                           </div>
-
-                          {/* Bar */}
-                          <div 
-                            className={`w-full rounded-t transition-all duration-500 group-hover:brightness-125 ${
-                              isPeak ? 'bg-[#C6FF00]' : 'bg-zinc-700 hover:bg-[#C6FF00]'
-                            }`}
-                            style={{ height: `${heightPercent}%` }}
-                          />
-
-                          {/* Day Label */}
-                          <span className="text-[11px] font-mono text-zinc-400 mt-2 font-bold group-hover:text-white">
-                            {item.day}
-                          </span>
-                        </div>
+                          <div className="w-full h-2 bg-[#1A1F2B] rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-emerald-400 rounded-full transition-all duration-500"
+                              style={{ width: `${percent}%` }}
+                            />
+                          </div>
+                        </button>
                       );
                     })}
                   </div>
-                  <div className="flex justify-between text-[10px] font-mono text-zinc-500 pt-2">
-                    <span>Mon: ₹84.2K</span>
-                    <span>Peak Sat: ₹210.4K</span>
-                    <span>Sun: ₹165K</span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#161B24] border border-[#242C3A] text-[11px] font-mono text-zinc-400 mt-6 flex items-start space-x-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-white">Email Notification Ready:</strong> Orders trigger instant email delivery to <strong>rajsolanki3813@gmail.com</strong>.
                   </div>
                 </div>
               </div>
 
-              {/* CATEGORY SALES DISTRIBUTION (4 COLS) */}
-              <div className="lg:col-span-4 p-6 rounded-xl bg-[#151515] border border-zinc-800 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-display font-extrabold text-base text-white uppercase tracking-wider mb-1">
-                    Category Breakdown
-                  </h3>
-                  <p className="text-xs font-mono text-zinc-400 mb-6">Revenue share by streetwear silhouette</p>
-
-                  <div className="space-y-4 text-xs font-mono">
-                    {adminData.categorySales.map((cat) => (
-                      <div key={cat.name} className="space-y-1.5">
-                        <div className="flex justify-between text-zinc-300">
-                          <span>{cat.name}</span>
-                          <strong className="text-white">{cat.percentage}%</strong>
-                        </div>
-                        <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-                          <div 
-                            className="h-full rounded-full transition-all duration-700"
-                            style={{ width: `${cat.percentage}%`, backgroundColor: cat.color }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-lg bg-[#1D1D1D] border border-zinc-800 text-[11px] font-mono text-zinc-400 mt-6">
-                  💡 <strong className="text-white">Trend Insight:</strong> Graphic Back-Prints account for 42% of revenue. Restock Drop 04 to prevent stockouts.
-                </div>
-              </div>
-
-            </div>
-
-            {/* RECENT ORDERS SNIPPET */}
-            <div className="p-6 rounded-xl bg-[#151515] border border-zinc-800 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-extrabold text-base text-white uppercase tracking-wider">
-                  Recent Customer Orders
-                </h3>
-                <button
-                  onClick={() => setActiveTab('orders')}
-                  className="text-xs font-mono text-[#C6FF00] hover:underline"
-                >
-                  View All Orders →
-                </button>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono border-collapse">
-                  <thead>
-                    <tr className="border-b border-zinc-800 text-zinc-400">
-                      <th className="py-2.5 px-3">ORDER ID</th>
-                      <th className="py-2.5 px-3">CUSTOMER</th>
-                      <th className="py-2.5 px-3">TOTAL</th>
-                      <th className="py-2.5 px-3">PAYMENT</th>
-                      <th className="py-2.5 px-3">STATUS</th>
-                      <th className="py-2.5 px-3">ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800">
-                    {adminData.orders.slice(0, 4).map((ord) => (
-                      <tr key={ord.id} className="hover:bg-[#1D1D1D]">
-                        <td className="py-3 px-3 font-bold text-[#C6FF00]">{ord.id}</td>
-                        <td className="py-3 px-3 text-white">{ord.customer}</td>
-                        <td className="py-3 px-3 font-bold text-white">₹{ord.total.toLocaleString('en-IN')}</td>
-                        <td className="py-3 px-3 text-zinc-300">{ord.paymentMethod}</td>
-                        <td className="py-3 px-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            ord.orderStatus === 'Delivered'
-                              ? 'bg-emerald-950 text-emerald-400'
-                              : ord.orderStatus === 'Shipped'
-                                ? 'bg-blue-950 text-blue-400'
-                                : 'bg-yellow-950 text-yellow-400'
-                          }`}>
-                            ● {ord.orderStatus}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3">
-                          <button
-                            onClick={() => setActiveTab('orders')}
-                            className="text-[#C6FF00] hover:underline"
-                          >
-                            Manage
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             </div>
 
           </div>
         )}
 
-
-        {/* ==================== TAB: PRODUCTS CATALOG ==================== */}
-        {activeTab === 'products' && (
-          <div className="space-y-6">
+        {/* ==================== TAB: UPI & QR CODE SETUP ==================== */}
+        {activeTab === 'upi_qr' && (
+          <div className="space-y-6 animate-fadeIn">
             
-            {/* Search & Actions Bar */}
-            <div className="p-4 rounded-xl bg-[#151515] border border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <div className="flex items-center space-x-2 w-full sm:w-80 bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded">
-                <Search className="w-4 h-4 text-zinc-400" />
-                <input
-                  type="text"
-                  placeholder="Filter products..."
-                  value={adminSearch}
-                  onChange={(e) => setAdminSearch(e.target.value)}
-                  className="bg-transparent border-none text-xs font-mono text-white focus:outline-none w-full"
-                />
+            {/* Top Action Banner */}
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-[#12151D] to-[#12151D] border border-emerald-500/40 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-lg shadow-emerald-950/20">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                  <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500 text-black uppercase tracking-wider">
+                    Storefront Payment Engine
+                  </span>
+                </div>
+                <h2 className="text-lg font-black text-white">Merchant UPI &amp; QR Code Setup</h2>
+                <p className="text-xs text-zinc-300">
+                  Update your store UPI ID or upload your QR code image. Changes immediately apply to customer checkout.
+                </p>
               </div>
 
-              <div className="flex items-center space-x-3 text-xs font-mono text-zinc-400">
-                <span>{products.length} Active Catalog Grails</span>
+              <button
+                type="button"
+                onClick={handleSaveSettings}
+                className="py-2.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center space-x-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save &amp; Activate Now</span>
+              </button>
+            </div>
+
+            {/* Main 2-Column Interface */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* LEFT COLUMN: EDIT CONTROLS (7 cols) */}
+              <div className="lg:col-span-7 space-y-5">
+                
+                {/* 1. Change UPI ID Card */}
+                <div className="p-5 rounded-2xl bg-[#12151D] border border-[#1E2330] space-y-4">
+                  <div className="flex items-center space-x-2 border-b border-[#1E2330] pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold">
+                      ₹
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm text-white">1. Merchant UPI ID</h3>
+                      <p className="text-[11px] text-zinc-400">All customer payments land directly into your linked bank account with 0% fees.</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
+                      Enter UPI ID *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={settingsForm.upiId || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, upiId: e.target.value.trim() })}
+                      placeholder="e.g. rajsolanki23726@oksbi"
+                      className="w-full bg-[#0B0D12] border-2 border-[#242C3A] focus:border-emerald-500 px-4 py-3 rounded-xl text-emerald-400 font-mono font-bold text-sm tracking-wide focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  {/* Quick Select Preset Chips */}
+                  <div className="flex items-center space-x-2 pt-1">
+                    <span className="text-[11px] text-zinc-500">Quick Fill:</span>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsForm({ ...settingsForm, upiId: 'rajsolanki23726@oksbi' })}
+                      className="px-2.5 py-1 rounded-lg bg-[#181C26] hover:bg-[#1F2633] border border-[#2B3545] text-zinc-300 font-mono text-[11px] transition-colors"
+                    >
+                      rajsolanki23726@oksbi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsForm({ ...settingsForm, upiId: 'rajsolanki3813@okaxis' })}
+                      className="px-2.5 py-1 rounded-lg bg-[#181C26] hover:bg-[#1F2633] border border-[#2B3545] text-zinc-300 font-mono text-[11px] transition-colors"
+                    >
+                      rajsolanki3813@okaxis
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">
+                      Payee Business / Account Name
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.payeeName || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, payeeName: e.target.value })}
+                      placeholder="e.g. TEE AND TREND - Raj Solanki"
+                      className="w-full bg-[#0B0D12] border border-[#242C3A] focus:border-emerald-500 px-3.5 py-2.5 rounded-xl text-white text-xs focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Change / Upload QR Code Card */}
+                <div className="p-5 rounded-2xl bg-[#12151D] border border-[#1E2330] space-y-4">
+                  <div className="flex items-center space-x-2 border-b border-[#1E2330] pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold">
+                      <QrCode className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm text-white">2. Store Official QR Code Image</h3>
+                      <p className="text-[11px] text-zinc-400">Upload your QR screenshot or pick from presets.</p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl bg-[#0B0D12] border border-[#1E2330]">
+                    <div className="w-28 h-28 rounded-xl bg-white p-1.5 border-2 border-emerald-500/50 shadow flex-shrink-0 overflow-hidden flex items-center justify-center">
+                      <img
+                        src={settingsForm.qrCodeImage || '/images/upi-qr-code.jpeg'}
+                        alt="Current QR Code"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex-1 space-y-2 text-xs">
+                      <div className="text-white font-bold">Active QR Image Source:</div>
+                      <div className="text-zinc-400 font-mono text-[11px] truncate max-w-xs">
+                        {settingsForm.qrCodeImage || '/images/upi-qr-code.jpeg'}
+                      </div>
+                      
+                      <label className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs cursor-pointer transition-colors shadow-sm">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{isUploadingQr ? 'Uploading QR Image...' : 'Upload New QR Image From Computer'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleQrUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsForm(prev => ({ ...prev, qrCodeImage: '/images/upi-qr-code.jpeg' }));
+                        showToast('Restored to WhatsApp QR image (/images/upi-qr-code.jpeg)!', 'info');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#1F2633] border border-[#2B3545] text-zinc-300 font-mono transition-colors"
+                    >
+                      Use Default QR (/images/upi-qr-code.jpeg)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dynamicUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(`upi://pay?pa=${settingsForm.upiId || 'rajsolanki23726@oksbi'}&pn=${encodeURIComponent(settingsForm.payeeName || 'TEE AND TREND')}&cu=INR`)}`;
+                        setSettingsForm(prev => ({ ...prev, qrCodeImage: dynamicUrl }));
+                        showToast('Generated dynamic QR code for ' + settingsForm.upiId, 'info');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#1F2633] border border-[#2B3545] text-zinc-300 font-mono transition-colors"
+                    >
+                      Generate Dynamic QR from UPI ID
+                    </button>
+                  </div>
+                </div>
+
+                {/* Big Save Button */}
+                <button
+                  type="button"
+                  onClick={handleSaveSettings}
+                  className="w-full py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm uppercase tracking-wider transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center space-x-2"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save &amp; Apply All UPI / QR Changes</span>
+                </button>
+              </div>
+
+              {/* RIGHT COLUMN: REALISTIC CUSTOMER CHECKOUT PREVIEW (5 cols) */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                  <span>Customer Checkout Preview</span>
+                  <span className="text-emerald-400 text-[10px] bg-emerald-950 px-2 py-0.5 rounded border border-emerald-500/30">
+                    Live Rendering
+                  </span>
+                </div>
+
+                {/* Phone Card Mockup */}
+                <div className="bg-white rounded-2xl p-5 border border-gray-300 shadow-xl text-gray-900 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-gray-200">
+                    <span className="font-extrabold text-xs uppercase tracking-wider text-gray-900">
+                      Payment Channel: UPI
+                    </span>
+                    <span className="text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded border border-green-200">
+                      0% Transaction Fee
+                    </span>
+                  </div>
+
+                  <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 flex flex-col items-center text-center space-y-3">
+                    <div className="w-44 h-44 rounded-xl bg-white p-2 border border-gray-300 shadow-sm overflow-hidden flex items-center justify-center">
+                      <img
+                        src={settingsForm.qrCodeImage || '/images/upi-qr-code.jpeg'}
+                        alt="Customer Checkout QR Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                      Scan with GPay • PhonePe • Paytm • BHIM
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1 border-b border-gray-100">
+                      <span className="text-gray-500">Payee Name:</span>
+                      <strong className="text-gray-900">{settingsForm.payeeName || 'TEE AND TREND - Raj Solanki'}</strong>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-100">
+                      <span className="text-gray-500">Merchant UPI ID:</span>
+                      <strong className="text-emerald-700 font-mono bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        {settingsForm.upiId || 'rajsolanki23726@oksbi'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 flex items-center space-x-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <span>When shoppers place orders, amount is paid directly to this account.</span>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#12151D] border border-[#1E2330] text-xs text-zinc-400 space-y-1 font-mono">
+                  <div className="text-white font-bold">Verification Note:</div>
+                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    Shoppers scan this QR code, complete payment on their phone, and submit their 12-digit UTR. A real-time email notification is instantly dispatched to <strong className="text-emerald-400">rajsolanki3813@gmail.com</strong>.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+        {/* ==================== TAB 2: PRODUCTS CATALOG ==================== */}
+        {activeTab === 'products' && (
+          <div className="space-y-5">
+            
+            {/* Control Bar */}
+            <div className="p-4 rounded-2xl bg-[#12151D] border border-[#1E2330] flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center space-x-2 w-full sm:w-64 bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2 rounded-xl text-xs">
+                  <Search className="w-4 h-4 text-zinc-500" />
+                  <input
+                    type="text"
+                    placeholder="Search catalog..."
+                    value={adminSearch}
+                    onChange={(e) => setAdminSearch(e.target.value)}
+                    className="bg-transparent border-none text-white focus:outline-none w-full"
+                  />
+                  {adminSearch && (
+                    <button onClick={() => setAdminSearch('')} className="text-zinc-500 hover:text-white">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={adminCategoryFilter}
+                  onChange={(e) => setAdminCategoryFilter(e.target.value)}
+                  className="bg-[#0B0D12] border border-[#242C3A] px-3 py-2 rounded-xl text-xs font-mono text-zinc-300 focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="all">All Categories ({products.length})</option>
+                  <option value="Oversized Tees">Oversized Tees ({products.filter(p => p.category === 'Oversized Tees').length})</option>
+                  <option value="Polo T-Shirts">Polo T-Shirts ({products.filter(p => p.category === 'Polo T-Shirts').length})</option>
+                  <option value="Sweatshirts">Sweatshirts ({products.filter(p => p.category === 'Sweatshirts').length})</option>
+                  <option value="Hoodies">Hoodies ({products.filter(p => p.category === 'Hoodies').length})</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => setAdminLowStockOnly(!adminLowStockOnly)}
+                  className={`px-3 py-2 rounded-xl text-xs font-mono font-bold border transition-all flex items-center space-x-1.5 ${
+                    adminLowStockOnly
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                      : 'bg-[#0B0D12] border-[#242C3A] text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Low Stock ({lowStockProducts.length})</span>
+                </button>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={handleOpenAddModal}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition-all flex items-center justify-center space-x-2 shadow-md shadow-emerald-500/10"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add New Product</span>
+                </button>
               </div>
             </div>
 
             {/* Products Table */}
-            <div className="rounded-xl bg-[#151515] border border-zinc-800 overflow-hidden">
+            <div className="rounded-2xl bg-[#12151D] border border-[#1E2330] overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-mono border-collapse">
                   <thead>
-                    <tr className="border-b border-zinc-800 bg-[#1A1A1A] text-zinc-400">
-                      <th className="py-3 px-4">ITEM</th>
-                      <th className="py-3 px-4">CATEGORY / FIT</th>
-                      <th className="py-3 px-4">GSM</th>
-                      <th className="py-3 px-4">PRICE</th>
-                      <th className="py-3 px-4">STOCK</th>
-                      <th className="py-3 px-4">STATUS</th>
-                      <th className="py-3 px-4 text-right">ACTIONS</th>
+                    <tr className="border-b border-[#1E2330] bg-[#0E1117] text-zinc-400">
+                      <th className="py-3.5 px-4">GARMENT</th>
+                      <th className="py-3.5 px-4">CATEGORY &amp; FIT</th>
+                      <th className="py-3.5 px-4">PRICE / MRP</th>
+                      <th className="py-3.5 px-4">DISCOUNT</th>
+                      <th className="py-3.5 px-4">SIZES</th>
+                      <th className="py-3.5 px-4">STOCK</th>
+                      <th className="py-3.5 px-4 text-right">ACTIONS</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800">
+                  <tbody className="divide-y divide-[#1E2330]/60">
                     {products
-                      .filter(p => p.name.toLowerCase().includes(adminSearch.toLowerCase()))
+                      .filter(p => {
+                        const matchesSearch = !adminSearch.trim() || 
+                          p.name.toLowerCase().includes(adminSearch.toLowerCase()) ||
+                          p.category.toLowerCase().includes(adminSearch.toLowerCase());
+                        const matchesCat = adminCategoryFilter === 'all' || p.category === adminCategoryFilter;
+                        const matchesLowStock = !adminLowStockOnly || (p.stock ?? 20) <= 10;
+                        return matchesSearch && matchesCat && matchesLowStock;
+                      })
                       .map((p) => {
-                        const isLowStock = (p.stock || 0) <= 10;
+                        const isLow = (p.stock || 0) <= 10;
                         return (
-                          <tr key={p.id} className="hover:bg-[#1D1D1D] transition-colors">
-                            <td className="py-3 px-4">
-                              <div className="flex items-center space-x-3">
-                                <img src={p.images[0]} alt={p.name} className="w-10 h-12 object-cover rounded bg-black" />
+                          <tr key={p.id} className="hover:bg-[#161B24] transition-colors">
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center space-x-3.5">
+                                <div className="w-12 h-14 rounded-lg overflow-hidden bg-black flex-shrink-0 border border-zinc-800">
+                                  <img 
+                                    src={p.images?.[0]} 
+                                    alt={p.name} 
+                                    className="w-full h-full object-cover" 
+                                    onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                                  />
+                                </div>
                                 <div>
-                                  <div className="font-bold text-white max-w-xs truncate">{p.name}</div>
-                                  <div className="text-[10px] text-zinc-500">ID: {p.id}</div>
+                                  <div className="font-bold text-white max-w-xs truncate text-[13px]">{p.name}</div>
+                                  <div className="text-[10px] text-zinc-500 flex items-center space-x-2 mt-0.5">
+                                    <span>ID: {p.id}</span>
+                                    {p.gsm && <span className="text-emerald-400">• {p.gsm.split(' ')[0]} GSM</span>}
+                                  </div>
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 px-4">
-                              <div className="text-zinc-200">{p.category}</div>
-                              <div className="text-[10px] text-zinc-500">{p.fit}</div>
+                            <td className="py-3.5 px-4">
+                              <span className="inline-block px-2.5 py-0.5 rounded bg-[#1C212D] text-zinc-200 border border-[#2B3345] font-semibold text-[11px]">
+                                {p.category}
+                              </span>
+                              <div className="text-[10px] text-zinc-500 mt-1">{p.fit}</div>
                             </td>
-                            <td className="py-3 px-4 text-[#C6FF00] font-bold">
-                              {p.gsm.split(' ')[0]} GSM
+                            <td className="py-3.5 px-4">
+                              <div className="font-bold text-white text-[13px]">
+                                ₹{p.price?.toLocaleString('en-IN')}
+                              </div>
+                              {p.originalPrice && (
+                                <div className="text-[10px] text-zinc-500 line-through">
+                                  MRP: ₹{p.originalPrice?.toLocaleString('en-IN')}
+                                </div>
+                              )}
                             </td>
-                            <td className="py-3 px-4 font-bold text-white">
-                              ₹{p.price.toLocaleString('en-IN')}
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex items-center space-x-2">
-                                <span className={isLowStock ? 'text-red-400 font-bold' : 'text-zinc-200'}>
-                                  {p.stock || 20} units
+                            <td className="py-3.5 px-4">
+                              {p.discount ? (
+                                <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                                  {p.discount}
                                 </span>
-                                {isLowStock && (
-                                  <button
-                                    onClick={() => restockProduct(p.id, 20)}
-                                    className="px-2 py-0.5 text-[9px] bg-[#C6FF00] text-black font-extrabold rounded"
-                                    title="Add 20 units"
-                                  >
-                                    +20
-                                  </button>
-                                )}
+                              ) : (
+                                <span className="text-zinc-600">-</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="flex flex-wrap gap-1 max-w-[140px]">
+                                {p.sizes?.map((sz) => (
+                                  <span key={sz} className="px-1.5 py-0.5 rounded bg-[#1C212D] text-zinc-300 text-[10px] font-bold">
+                                    {sz}
+                                  </span>
+                                ))}
                               </div>
                             </td>
-                            <td className="py-3 px-4">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                isLowStock
-                                  ? 'bg-red-950 text-red-400 border border-red-500/30'
-                                  : 'bg-emerald-950 text-emerald-400 border border-emerald-500/30'
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center space-x-2">
+                                <span className={`font-bold ${isLow ? 'text-red-400' : 'text-zinc-200'}`}>
+                                  {p.stock ?? 25}
+                                </span>
+                                <button
+                                  onClick={() => restockProduct(p.id, 20)}
+                                  className="px-2 py-0.5 text-[9px] bg-[#161B24] hover:bg-emerald-500 hover:text-black text-zinc-300 font-extrabold rounded border border-[#242C3A] transition-colors"
+                                  title="Add +20 inventory"
+                                >
+                                  +20
+                                </button>
+                              </div>
+                              <span className={`inline-block mt-1 text-[9px] font-bold ${
+                                isLow ? 'text-red-400' : 'text-emerald-400'
                               }`}>
-                                {isLowStock ? 'Low Stock' : 'Active'}
+                                {isLow ? '● Low Stock' : '● In Stock'}
                               </span>
                             </td>
-                            <td className="py-3 px-4 text-right">
+                            <td className="py-3.5 px-4 text-right">
                               <div className="flex items-center justify-end space-x-2">
                                 <button
                                   onClick={() => handleEditClick(p)}
-                                  className="p-1.5 text-zinc-400 hover:text-[#C6FF00] transition-colors"
+                                  className="p-2 rounded-lg bg-[#161B24] hover:bg-[#232A38] text-zinc-300 hover:text-emerald-400 transition-colors"
                                   title="Edit Product"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => {
-                                    if (confirm(`Remove ${p.name} from catalog?`)) {
+                                    if (confirm(`Delete "${p.name}" from catalog?`)) {
                                       deleteProduct(p.id);
                                     }
                                   }}
-                                  className="p-1.5 text-zinc-400 hover:text-red-400 transition-colors"
+                                  className="p-2 rounded-lg bg-[#161B24] hover:bg-red-950/60 text-zinc-400 hover:text-red-400 transition-colors"
                                   title="Delete Product"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -614,289 +1194,692 @@ export const AdminDashboard = () => {
                           </tr>
                         );
                       })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-          </div>
-        )}
-
-
-        {/* ==================== TAB: ORDERS MANAGEMENT ==================== */}
-        {activeTab === 'orders' && (
-          <div className="space-y-6">
-            <div className="p-6 rounded-xl bg-[#151515] border border-zinc-800 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono border-collapse">
-                  <thead>
-                    <tr className="border-b border-zinc-800 bg-[#1A1A1A] text-zinc-400">
-                      <th className="py-3 px-4">ORDER ID &amp; DATE</th>
-                      <th className="py-3 px-4">CUSTOMER &amp; CITY</th>
-                      <th className="py-3 px-4">ITEMS</th>
-                      <th className="py-3 px-4">AMOUNT</th>
-                      <th className="py-3 px-4">PAYMENT</th>
-                      <th className="py-3 px-4">FULFILLMENT STATUS</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800">
-                    {adminData.orders.map((ord) => (
-                      <tr key={ord.id} className="hover:bg-[#1D1D1D] transition-colors">
-                        <td className="py-3.5 px-4">
-                          <strong className="text-[#C6FF00] block">{ord.id}</strong>
-                          <span className="text-[10px] text-zinc-500">{ord.date}</span>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-white">{ord.customer}</div>
-                          <div className="text-[10px] text-zinc-400">{ord.city} • {ord.phone}</div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="max-w-xs space-y-1">
-                            {ord.items.map((item, idx) => (
-                              <div key={idx} className="text-zinc-300 text-[11px]">
-                                {item.qty}x {item.name} ({item.size})
-                              </div>
-                            ))}
+                    {products.filter(p => {
+                      const matchesSearch = !adminSearch.trim() ||
+                        p.name.toLowerCase().includes(adminSearch.toLowerCase()) ||
+                        p.category.toLowerCase().includes(adminSearch.toLowerCase());
+                      const matchesCat = adminCategoryFilter === 'all' || p.category === adminCategoryFilter;
+                      const matchesLowStock = !adminLowStockOnly || (p.stock ?? 20) <= 10;
+                      return matchesSearch && matchesCat && matchesLowStock;
+                    }).length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="py-12 px-4 text-center space-y-3">
+                          <div className="text-sm font-bold text-white">
+                            {adminLowStockOnly ? 'All Garments Are Well Stocked!' : 'No Matching Products'}
                           </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-black text-white text-sm">
-                          ₹{ord.total.toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="text-zinc-200">{ord.paymentMethod}</div>
-                          <span className={`inline-block px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                            ord.paymentStatus === 'Verified' ? 'text-emerald-400' : 'text-yellow-400'
-                          }`}>
-                            ● {ord.paymentStatus}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <select
-                            value={ord.orderStatus}
-                            onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
-                            className="bg-[#1D1D1D] border border-zinc-700 text-xs font-mono font-bold text-white px-2 py-1 rounded focus:outline-none focus:border-[#C6FF00]"
+                          <p className="text-xs text-zinc-400">
+                            {adminLowStockOnly ? 'Zero items have 10 or fewer units remaining in inventory.' : 'Try clearing your search or category filter.'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAdminSearch('');
+                              setAdminCategoryFilter('all');
+                              setAdminLowStockOnly(false);
+                            }}
+                            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs uppercase tracking-wider transition-colors"
                           >
-                            <option value="Processing">🟡 Processing</option>
-                            <option value="Shipped">🔵 Shipped</option>
-                            <option value="Delivered">🟢 Delivered</option>
-                            <option value="Cancelled">🔴 Cancelled</option>
-                          </select>
+                            Show All Garments ({products.length})
+                          </button>
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
             </div>
+
           </div>
         )}
 
+        {/* ==================== TAB 3: CUSTOMER ORDERS ==================== */}
+        {activeTab === 'orders' && (
+          <div className="space-y-5">
+            <div className="p-4 rounded-2xl bg-[#12151D] border border-[#1E2330] flex justify-between items-center text-xs font-mono">
+              <div>
+                <span className="font-bold text-white">Live Customer Order Management</span>
+                <p className="text-zinc-400 text-[11px] mt-0.5">Real orders placed through Google-verified customer checkout.</p>
+              </div>
+              <span className="text-emerald-400 font-bold font-mono">
+                {realOrdersCount} Orders Active
+              </span>
+            </div>
 
-        {/* ==================== TAB: INVENTORY CONTROLS ==================== */}
-        {activeTab === 'inventory' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-5 rounded-xl bg-[#151515] border border-zinc-800">
-                <span className="text-xs font-mono text-zinc-400">TOTAL UNITS IN WAREHOUSE</span>
-                <div className="text-3xl font-black font-mono text-white mt-1">194 Units</div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">Central Atelier, Ahmedabad</div>
+            {/* Filter Bar & Search */}
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+              <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-mono">
+                {['all', 'Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'].map((statusKey) => (
+                  <button
+                    key={statusKey}
+                    onClick={() => setOrderFilterStatus(statusKey)}
+                    className={`px-3 py-1.5 rounded-lg border text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
+                      orderFilterStatus === statusKey
+                        ? 'bg-emerald-500 text-black border-emerald-500'
+                        : 'bg-[#12151D] border-[#1E2330] text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {statusKey === 'all' ? `All (${(adminData.orders || []).length})` : statusKey}
+                  </button>
+                ))}
               </div>
-              <div className="p-5 rounded-xl bg-[#151515] border border-red-900/40">
-                <span className="text-xs font-mono text-red-400">LOW-STOCK SILHOUETTES (&lt; 10)</span>
-                <div className="text-3xl font-black font-mono text-red-400 mt-1">3 Grails</div>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1">Restock recommended</div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search Order ID, Name, AWB..."
+                  value={orderSearchQuery}
+                  onChange={(e) => setOrderSearchQuery(e.target.value)}
+                  className="pl-9 pr-3 py-1.5 rounded-xl bg-[#0B0D12] border border-[#242C3A] text-xs font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 w-full sm:w-64"
+                />
               </div>
-              <div className="p-5 rounded-xl bg-[#151515] border border-zinc-800">
-                <span className="text-xs font-mono text-zinc-400">RESTOCK ACTION</span>
+            </div>
+
+            {filteredOrders.length === 0 ? (
+              <div className="p-12 text-center bg-[#12151D] rounded-2xl border border-[#1E2330] space-y-3">
+                <Package className="w-10 h-10 text-zinc-600 mx-auto" />
+                <h3 className="text-sm font-bold text-white">No Matching Orders</h3>
+                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                  No orders match your selected filter or search criteria.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-[#12151D] border border-[#1E2330] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#1E2330] bg-[#0E1117] text-zinc-400">
+                        <th className="py-3 px-4">ORDER ID &amp; DATE</th>
+                        <th className="py-3 px-4">CUSTOMER &amp; CONTACT</th>
+                        <th className="py-3 px-4">DELIVERY ADDRESS</th>
+                        <th className="py-3 px-4">ITEMS</th>
+                        <th className="py-3 px-4">TOTAL</th>
+                        <th className="py-3 px-4">PAYMENT</th>
+                        <th className="py-3 px-4">FULFILLMENT &amp; SHIPMENT</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1E2330]/60">
+                      {filteredOrders.map((ord) => {
+                        const fullAddressText = [ord.address, ord.city, ord.pincode].filter(Boolean).join(', ');
+                        return (
+                        <tr key={ord.id} className="hover:bg-[#161B24] transition-colors align-top">
+                          <td className="py-3.5 px-4">
+                            <strong className="text-emerald-400 block">{ord.id}</strong>
+                            <span className="text-[10px] text-zinc-500">{ord.date}</span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-white">{ord.customer}</div>
+                            <div className="text-[11px] text-emerald-400 font-bold mt-0.5">{ord.phone}</div>
+                            <div className="text-[10px] text-zinc-400 break-all">{ord.email}</div>
+                          </td>
+                          <td className="py-3.5 px-4 min-w-[200px] max-w-[260px]">
+                            <div className="space-y-1">
+                              {ord.address ? (
+                                <div className="text-[11px] text-white leading-snug whitespace-normal break-words">
+                                  {ord.address}
+                                </div>
+                              ) : (
+                                <div className="text-[10px] text-amber-400/90 italic">
+                                  Street address not saved on legacy order
+                                </div>
+                              )}
+                              <div className="text-[11px] text-zinc-300 font-semibold">
+                                {ord.city || 'India'}{ord.pincode ? ` - ${ord.pincode}` : ''}
+                              </div>
+                              {fullAddressText && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(`${ord.customer}, ${ord.phone}\n${fullAddressText}`);
+                                    showToast('Customer delivery address copied!', 'success');
+                                  }}
+                                  className="inline-flex items-center space-x-1 text-[10px] text-zinc-400 hover:text-emerald-400 pt-0.5 transition-colors"
+                                  title="Copy full address for courier"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy Address</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="space-y-1">
+                              {ord.items?.map((it, idx) => (
+                                <div key={idx} className="text-zinc-300">
+                                  <span>{it.name}</span>
+                                  <span className="text-zinc-500 ml-1">({it.size}) × {it.qty}</span>
+                                </div>
+                              ))}
+                              <div className="text-[10px] text-zinc-400 pt-1">
+                                Total Qty: <strong className="text-white">{ord.totalQty || (ord.items || []).reduce((s, i) => s + (i.qty || 1), 0)}</strong>
+                                {ord.shippingFee !== undefined && (
+                                  <span className="ml-2 text-emerald-400">· Ship: ₹{ord.shippingFee}</span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-white">
+                            ₹{Number(ord.total).toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="text-emerald-400 font-bold">{ord.paymentMethod}</div>
+                            <span className="text-[10px] text-emerald-400/80 bg-emerald-950 px-1.5 py-0.5 rounded inline-block mt-0.5">
+                              ● {ord.paymentStatus || 'Verified'}
+                            </span>
+                            {ord.paymentScreenshotUrl && (
+                              <a
+                                href={ord.paymentScreenshotUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center space-x-1 text-[10px] text-blue-400 hover:underline mt-1 block"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>View Payment Screenshot</span>
+                              </a>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <select
+                              value={ord.orderStatus || 'Processing'}
+                              onChange={(e) => updateOrderStatus(ord.id, e.target.value, ord.trackingNumber, ord.courier, { openWhatsAppDirect: !systemStatus?.whatsappConfigured })}
+                              className="bg-[#0B0D12] border border-[#242C3A] px-2.5 py-1.5 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-emerald-500 cursor-pointer block mb-1.5"
+                            >
+                              <option value="Pending">Pending</option>
+                              <option value="Confirmed">Confirmed</option>
+                              <option value="Processing">Processing</option>
+                              <option value="Shipped">Shipped</option>
+                              <option value="Delivered">Delivered</option>
+                              <option value="Cancelled">Cancelled</option>
+                              <option value="Refunded">Refunded</option>
+                            </select>
+
+                            {ord.phone && (
+                              ord.orderStatus !== 'Confirmed' && ord.orderStatus !== 'Shipped' && ord.orderStatus !== 'Delivered' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => updateOrderStatus(ord.id, 'Confirmed', ord.trackingNumber, ord.courier, { openWhatsAppDirect: !systemStatus?.whatsappConfigured })}
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-[10px] flex items-center space-x-1 transition-colors mb-1.5"
+                                  title="Confirm order and send Order Confirmed message to customer's WhatsApp"
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  <span>Confirm &amp; WhatsApp</span>
+                                </button>
+                              ) : (
+                                <a
+                                  href={buildCustomerConfirmedWhatsAppUrl(ord)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold transition-colors mb-1"
+                                  title="Send / Resend Order Confirmed message on Customer WhatsApp"
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  <span>WhatsApp Customer</span>
+                                </a>
+                              )
+                            )}
+
+                            {ord.trackingNumber ? (
+                              <div className="text-[10px] text-zinc-400 mt-1">
+                                <span className="text-zinc-500">AWB: </span>
+                                <a 
+                                  href={`https://www.delhivery.com/track/package/${ord.trackingNumber}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-400 hover:underline"
+                                >
+                                  {ord.trackingNumber}
+                                </a>
+                              </div>
+                            ) : null}
+
+                            <button
+                              onClick={() => {
+                                const awb = prompt('Enter Courier Tracking AWB number:', ord.trackingNumber || '');
+                                if (awb !== null && awb.trim()) {
+                                  updateOrderStatus(ord.id, ord.orderStatus === 'Pending' || ord.orderStatus === 'Confirmed' ? 'Shipped' : ord.orderStatus, awb.trim(), 'Delhivery Express Air');
+                                }
+                              }}
+                              className="text-[10px] text-emerald-400 hover:underline block mt-0.5"
+                            >
+                              {ord.trackingNumber ? 'Edit AWB Tracking' : '+ Add Courier AWB'}
+                            </button>
+                          </td>
+                        </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 4: EMAIL NOTIFICATIONS (LIVE ALERTS) ==================== */}
+        {activeTab === 'notifications' && (
+          <div className="space-y-5">
+            <div className="p-4 rounded-2xl bg-[#12151D] border border-[#1E2330] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <span className="font-bold text-white flex items-center space-x-2">
+                  <Mail className="w-4 h-4 text-emerald-400" />
+                  <span>Real-Time Order Alerts (Email + Mobile SMS)</span>
+                </span>
+                <p className="text-zinc-400 text-xs mt-0.5">
+                  Full order alerts are dispatched to Email (<strong className="text-emerald-400 font-mono">rajsolanki3813@gmail.com</strong>) &amp; Owner Mobile (<strong className="text-emerald-400 font-mono">+91 {settingsForm.ownerNotificationPhone || '9601570814'}</strong>), plus customer SMS confirmation.
+                </p>
+              </div>
+
+              <button
+                onClick={handleTriggerTestEmail}
+                disabled={isSendingTestEmail}
+                className="py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition-all shadow-md shadow-emerald-500/10 flex items-center space-x-2 disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{isSendingTestEmail ? 'Dispatching...' : 'Send Test Order Alert'}</span>
+              </button>
+            </div>
+
+            {/* Notification Records List */}
+            {notifications.length === 0 ? (
+              <div className="p-12 text-center bg-[#12151D] rounded-2xl border border-[#1E2330] space-y-3">
+                <Mail className="w-10 h-10 text-zinc-600 mx-auto" />
+                <h3 className="text-sm font-bold text-white">No Order Alerts Yet</h3>
+                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                  When a customer places an order, an email with full customer info, item details, shipping address, and payment confirmation is dispatched to <strong>rajsolanki3813@gmail.com</strong>.
+                </p>
                 <button
-                  onClick={() => {
-                    products.forEach(p => {
-                      if ((p.stock || 0) < 10) restockProduct(p.id, 20);
-                    });
-                    showToast("Restocked all low stock silhouettes (+20 units)", "success");
-                  }}
-                  className="mt-2 w-full py-2 px-3 rounded bg-[#C6FF00] text-black font-bold text-xs uppercase font-mono tracking-wider transition-colors"
+                  onClick={handleTriggerTestEmail}
+                  className="px-4 py-2 rounded-xl bg-[#161B24] border border-[#242C3A] text-xs font-mono text-emerald-400 hover:bg-[#1E2330] transition-colors"
                 >
-                  Bulk Restock Low Items
+                  Send Sample Alert to rajsolanki3813@gmail.com
                 </button>
               </div>
-            </div>
-
-            {/* Inventory Table */}
-            <div className="rounded-xl bg-[#151515] border border-zinc-800 overflow-hidden">
-              <table className="w-full text-left text-xs font-mono border-collapse">
-                <thead>
-                  <tr className="border-b border-zinc-800 bg-[#1A1A1A] text-zinc-400">
-                    <th className="py-3 px-4">PRODUCT SILHOUETTE</th>
-                    <th className="py-3 px-4">CURRENT UNITS</th>
-                    <th className="py-3 px-4">STOCK METER</th>
-                    <th className="py-3 px-4">STATUS</th>
-                    <th className="py-3 px-4 text-right">ONE-CLICK RESTOCK</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800">
-                  {products.map((p) => {
-                    const stock = p.stock || 15;
-                    const stockPercent = Math.min(100, Math.round((stock / 50) * 100));
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                {/* List Column (5 cols) */}
+                <div className="lg:col-span-5 space-y-3">
+                  <span className="text-xs font-mono text-zinc-400 block mb-1">
+                    {notifications.length} Dispatched Notification Log(s)
+                  </span>
+                  {notifications.map((n) => {
+                    const isSelected = selectedNotification?.id === n.id;
                     return (
-                      <tr key={p.id} className="hover:bg-[#1D1D1D]">
-                        <td className="py-3 px-4 font-bold text-white">{p.name}</td>
-                        <td className="py-3 px-4 font-mono font-bold text-base">{stock}</td>
-                        <td className="py-3 px-4 w-48">
-                          <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full rounded-full ${stock <= 10 ? 'bg-red-500' : 'bg-[#C6FF00]'}`}
-                              style={{ width: `${stockPercent}%` }}
-                            />
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          {stock <= 10 ? (
-                            <span className="text-red-400 font-bold">⚠️ Low Stock Alert</span>
-                          ) : (
-                            <span className="text-emerald-400">● Healthy Level</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => restockProduct(p.id, 20)}
-                            className="px-3 py-1 rounded bg-[#1D1D1D] hover:bg-[#C6FF00] hover:text-black border border-zinc-700 text-zinc-300 font-bold text-xs transition-colors"
-                          >
-                            +20 Units
-                          </button>
-                        </td>
-                      </tr>
+                      <div
+                        key={n.id}
+                        onClick={() => setSelectedNotification(n)}
+                        className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#181D27] border-emerald-500 shadow-md'
+                            : 'bg-[#12151D] border-[#1E2330] hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="flex justify-between items-start">
+                          <strong className="text-white text-xs block">{n.subject}</strong>
+                          <span className="text-[10px] text-emerald-400 bg-emerald-950 px-1.5 py-0.5 rounded font-mono">
+                            Sent
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 font-mono mt-2 flex justify-between">
+                          <span>To: {n.recipient}</span>
+                          <span>{new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                </div>
 
-          </div>
-        )}
+                {/* Email Preview Column (7 cols) */}
+                <div className="lg:col-span-7 bg-[#12151D] border border-[#1E2330] rounded-2xl p-6">
+                  {selectedNotification ? (
+                    <div className="space-y-4">
+                      <div className="border-b border-[#1E2330] pb-3 flex justify-between items-center text-xs font-mono">
+                        <div>
+                          <div className="text-white font-bold">{selectedNotification.subject}</div>
+                          <div className="text-zinc-500 text-[10px] mt-0.5">
+                            Delivered to: <strong className="text-emerald-400">{selectedNotification.recipient}</strong>
+                          </div>
+                        </div>
+                        <span className="text-zinc-500 text-[10px]">
+                          {new Date(selectedNotification.timestamp).toLocaleString()}
+                        </span>
+                      </div>
 
+                      {/* Rendered Email or Mobile SMS/WhatsApp Frame */}
+                      {selectedNotification.html ? (
+                        <div 
+                          className="bg-white rounded-xl p-4 text-gray-900 overflow-y-auto max-h-[500px]"
+                          dangerouslySetInnerHTML={{ __html: selectedNotification.html }}
+                        />
+                      ) : (
+                        <div className="bg-[#0B0D12] border border-[#242C3A] rounded-xl p-5 space-y-4 font-mono text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="inline-flex items-center space-x-2 text-emerald-400 font-bold">
+                              <Smartphone className="w-4 h-4" />
+                              <span>
+                                {selectedNotification.type === 'OWNER_MOBILE_ALERT'
+                                  ? 'OWNER MOBILE ORDER ALERT'
+                                  : selectedNotification.type === 'CUSTOMER_WHATSAPP_CONFIRMATION'
+                                    ? 'CUSTOMER WHATSAPP CONFIRMATION'
+                                    : 'CUSTOMER CONFIRMATION SMS'}
+                              </span>
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30 text-[10px]">
+                              {selectedNotification.status}
+                            </span>
+                          </div>
+                          <pre className="whitespace-pre-wrap text-zinc-200 bg-[#12151D] p-4 rounded-xl border border-[#1E2330] leading-relaxed font-mono text-xs">
+                            {selectedNotification.smsText}
+                          </pre>
+                          {selectedNotification.whatsappUrl && (
+                            <a
+                              href={selectedNotification.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition-all"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                              <span>Forward Alert on WhatsApp ({selectedNotification.recipient})</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-12 text-center text-zinc-500 text-xs font-mono">
+                      Click any notification from the list to preview the exact email sent to <strong>rajsolanki3813@gmail.com</strong>.
+                    </div>
+                  )}
+                </div>
 
-        {/* ==================== TAB: PAYMENT VERIFICATION ==================== */}
-        {activeTab === 'payments' && (
-          <div className="space-y-6">
-            <div className="p-4 rounded-xl bg-[#151515] border border-zinc-800 flex justify-between items-center text-xs font-mono">
-              <div>
-                <span className="font-bold text-white">Direct UPI &amp; Bank Reconciliation Portal</span>
-                <p className="text-zinc-400">Verify customer UTR reference numbers directly with NPCI &amp; Razorpay/HDFC nodes.</p>
               </div>
-              <span className="text-[#C6FF00] font-bold">Auto-Verification Active</span>
-            </div>
-
-            <div className="rounded-xl bg-[#151515] border border-zinc-800 overflow-hidden">
-              <table className="w-full text-left text-xs font-mono border-collapse">
-                <thead>
-                  <tr className="border-b border-zinc-800 bg-[#1A1A1A] text-zinc-400">
-                    <th className="py-3 px-4">REF ID &amp; TIME</th>
-                    <th className="py-3 px-4">ORDER ID</th>
-                    <th className="py-3 px-4">CUSTOMER</th>
-                    <th className="py-3 px-4">UTR / AUTH NUMBER</th>
-                    <th className="py-3 px-4">AMOUNT</th>
-                    <th className="py-3 px-4">STATUS</th>
-                    <th className="py-3 px-4 text-right">ACTION</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800">
-                  {adminData.payments.map((pay) => (
-                    <tr key={pay.refId} className="hover:bg-[#1D1D1D]">
-                      <td className="py-3.5 px-4">
-                        <strong className="text-white block">{pay.refId}</strong>
-                        <span className="text-[10px] text-zinc-500">{pay.time}</span>
-                      </td>
-                      <td className="py-3.5 px-4 text-[#C6FF00] font-bold">{pay.orderId}</td>
-                      <td className="py-3.5 px-4 text-white">{pay.customer}</td>
-                      <td className="py-3.5 px-4 font-mono text-zinc-300">{pay.utr}</td>
-                      <td className="py-3.5 px-4 font-bold text-white">₹{pay.amount.toLocaleString('en-IN')}</td>
-                      <td className="py-3.5 px-4">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          pay.status === 'Verified'
-                            ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-yellow-950 text-yellow-400 border border-yellow-500/30'
-                        }`}>
-                          ● {pay.status}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        {pay.status !== 'Verified' ? (
-                          <button
-                            onClick={() => verifyPayment(pay.refId)}
-                            className="px-3 py-1 rounded bg-[#C6FF00] text-black font-extrabold text-xs"
-                          >
-                            Verify
-                          </button>
-                        ) : (
-                          <span className="text-emerald-400 font-bold flex items-center justify-end space-x-1">
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Reconciled</span>
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            )}
           </div>
         )}
 
+        {/* ==================== TAB 5: UPI & SETTLEMENTS ==================== */}
+        {activeTab === 'payments' && (
+          <div className="space-y-5">
+            <div className="p-4 rounded-2xl bg-[#12151D] border border-[#1E2330] flex justify-between items-center text-xs font-mono">
+              <div>
+                <span className="font-bold text-white">Direct UPI &amp; Bank Account Settlement</span>
+                <p className="text-zinc-400 text-[11px] mt-0.5">Merchant UPI: <strong className="text-emerald-400">{settingsForm.upiId}</strong> (Deposited directly to your bank account with 0% fee)</p>
+              </div>
+              <span className="text-emerald-400 font-bold">Auto-Verification Active</span>
+            </div>
 
-        {/* ==================== TAB: CUSTOMER MANAGEMENT ==================== */}
+            {/* Merchant QR & Gateway Status Overview Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+              <div className="p-4 rounded-xl bg-[#12151D] border border-[#1E2330] flex items-center space-x-4">
+                <div className="w-24 h-24 rounded-lg bg-white p-1 border border-zinc-700 flex-shrink-0 overflow-hidden shadow">
+                  <img 
+                    src={settingsForm.qrCodeImage || '/images/upi-qr-code.jpeg'} 
+                    alt="Official Merchant QR" 
+                    className="w-full h-full object-contain" 
+                  />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">Official Merchant QR</span>
+                  <div className="text-white font-bold text-xs">Direct Bank Deposit (0% Fees)</div>
+                  <div className="text-zinc-400 text-[11px]">UPI: <strong className="text-emerald-400 font-mono">{settingsForm.upiId}</strong></div>
+                  <div className="flex items-center space-x-2 pt-1">
+                    <span className="px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-bold">
+                      ● Active on Checkout
+                    </span>
+                    <button onClick={() => setActiveTab('settings')} className="text-[10px] text-zinc-400 hover:text-white underline">
+                      Change QR
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#12151D] border border-[#1E2330] flex flex-col justify-between">
+                <div>
+                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">Razorpay Payment Gateway</span>
+                  <div className="text-white font-bold text-xs mt-1">Cards, NetBanking, Auto-Verified UPI</div>
+                  <div className="text-zinc-400 text-[11px] mt-1">
+                    Key ID: <span className="text-zinc-300 font-mono">{settingsForm.razorpayKeyId || 'Not Configured'}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-[#1E2330] mt-2">
+                  <span className={`text-[10px] font-bold flex items-center space-x-1 ${settingsForm.enableRazorpay ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                    <span>●</span>
+                    <span>{settingsForm.enableRazorpay ? 'Gateway Enabled' : 'Gateway Disabled'}</span>
+                  </span>
+                  <button onClick={() => setActiveTab('settings')} className="text-[11px] text-emerald-400 hover:underline">
+                    Configure Keys in Settings →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {(adminData.payments || []).length === 0 ? (
+              <div className="p-12 text-center bg-[#12151D] rounded-2xl border border-[#1E2330] space-y-3">
+                <CreditCard className="w-10 h-10 text-zinc-600 mx-auto" />
+                <h3 className="text-sm font-bold text-white">No Payment Records Yet</h3>
+                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                  When customers scan the Dynamic UPI QR or pay via Razorpay, payment logs and reference UTRs appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-[#12151D] border border-[#1E2330] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#1E2330] bg-[#0E1117] text-zinc-400">
+                        <th className="py-3 px-4">REF ID</th>
+                        <th className="py-3 px-4">ORDER ID</th>
+                        <th className="py-3 px-4">CUSTOMER</th>
+                        <th className="py-3 px-4">UTR NUMBER</th>
+                        <th className="py-3 px-4">AMOUNT</th>
+                        <th className="py-3 px-4">STATUS</th>
+                        <th className="py-3 px-4 text-right">ACTION</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1E2330]/60">
+                      {(adminData.payments || []).map((pay) => (
+                        <tr key={pay.refId} className="hover:bg-[#161B24]">
+                          <td className="py-3.5 px-4 font-bold text-white">{pay.refId}</td>
+                          <td className="py-3.5 px-4 text-emerald-400 font-bold">{pay.orderId}</td>
+                          <td className="py-3.5 px-4 text-white">{pay.customer}</td>
+                          <td className="py-3.5 px-4 font-mono text-zinc-300">
+                            <div>{pay.utr}</div>
+                            {pay.paymentScreenshotUrl && (
+                              <a
+                                href={pay.paymentScreenshotUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center space-x-1 text-[10px] text-blue-400 hover:underline mt-0.5"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>View Receipt Screenshot</span>
+                              </a>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-white">₹{Number(pay.amount).toLocaleString('en-IN')}</td>
+                          <td className="py-3.5 px-4">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-500/30">
+                              ● {pay.status}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {pay.status === 'Pending Verification' ? (
+                              <button
+                                onClick={() => {
+                                  const matchingOrder = (adminData.orders || []).find(o => o.id === pay.orderId);
+                                  if (!systemStatus?.whatsappConfigured && matchingOrder?.phone) {
+                                    const waUrl = buildCustomerConfirmedWhatsAppUrl(matchingOrder);
+                                    if (waUrl) window.open(waUrl, '_blank', 'noopener,noreferrer');
+                                  }
+                                  verifyPayment(pay.refId);
+                                }}
+                                className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold rounded-lg text-[11px] font-mono transition-all shadow-sm shadow-emerald-500/20"
+                              >
+                                Verify &amp; Confirm WhatsApp
+                              </button>
+                            ) : pay.status === 'Verified' ? (
+                              <div className="flex items-center justify-end space-x-2">
+                                <span className="text-emerald-400 font-bold flex items-center space-x-1 text-[11px]">
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Bank Settled</span>
+                                </span>
+                                <button
+                                  onClick={() => {
+                                    if (window.confirm(`Initiate full refund of ₹${pay.amount} for payment ${pay.refId}? Inventory will be automatically restored.`)) {
+                                      refundPayment(pay.refId, 'Owner Initiated Refund');
+                                    }
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-red-950 text-zinc-400 hover:text-red-400 border border-zinc-700 hover:border-red-800 text-[10px] font-mono transition-colors"
+                                >
+                                  Refund
+                                </button>
+                              </div>
+                            ) : pay.status === 'Refunded' ? (
+                              <span className="text-amber-400 font-bold flex items-center justify-end space-x-1 text-[11px]">
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>Refunded</span>
+                              </span>
+                            ) : (
+                              <span className="text-red-400 font-bold flex items-center justify-end space-x-1 text-[11px]" title={pay.failureReason || 'Declined'}>
+                                <X className="w-3.5 h-3.5" />
+                                <span>Failed</span>
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 6: VERIFIED CUSTOMERS ==================== */}
         {activeTab === 'customers' && (
-          <div className="space-y-6">
-            <div className="rounded-xl bg-[#151515] border border-zinc-800 overflow-hidden">
-              <table className="w-full text-left text-xs font-mono border-collapse">
-                <thead>
-                  <tr className="border-b border-zinc-800 bg-[#1A1A1A] text-zinc-400">
-                    <th className="py-3 px-4">CUSTOMER ID &amp; NAME</th>
-                    <th className="py-3 px-4">EMAIL &amp; CITY</th>
-                    <th className="py-3 px-4">TOTAL ORDERS</th>
-                    <th className="py-3 px-4">LIFETIME SPEND</th>
-                    <th className="py-3 px-4">MEMBERSHIP TIER</th>
-                    <th className="py-3 px-4 text-right">LAST PURCHASE</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800">
-                  {adminData.customers.map((c) => (
-                    <tr key={c.id} className="hover:bg-[#1D1D1D]">
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-white">{c.name}</div>
-                        <div className="text-[10px] text-zinc-500">{c.id}</div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="text-zinc-300">{c.email}</div>
-                        <div className="text-[10px] text-zinc-500">{c.city}</div>
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-white">{c.ordersCount} drops</td>
-                      <td className="py-3.5 px-4 font-black text-[#C6FF00]">
-                        ₹{c.totalSpent.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1D1D1D] text-[#C6FF00] border border-[#C6FF00]/40">
-                          {c.tier}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right text-zinc-400">
-                        {c.lastOrder}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="space-y-5">
+            <div className="p-4 rounded-2xl bg-[#12151D] border border-[#1E2330] flex justify-between items-center text-xs font-mono">
+              <div>
+                <span className="font-bold text-white">Verified Customer Database</span>
+                <p className="text-zinc-400 text-[11px] mt-0.5">Customers who authenticated via Google account to place streetwear orders.</p>
+              </div>
+              <span className="text-emerald-400 font-bold font-mono">{actualCustomers.length} Buyers</span>
             </div>
+
+            {actualCustomers.length === 0 ? (
+              <div className="p-12 text-center bg-[#12151D] rounded-2xl border border-[#1E2330] space-y-3">
+                <Users className="w-10 h-10 text-zinc-600 mx-auto" />
+                <h3 className="text-sm font-bold text-white">No Customer Profiles Yet</h3>
+                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                  Customer profiles will automatically populate here as orders are placed via mandatory Google authentication.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-[#12151D] border border-[#1E2330] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#1E2330] bg-[#0E1117] text-zinc-400">
+                        <th className="py-3 px-4">NAME &amp; PHONE</th>
+                        <th className="py-3 px-4">EMAIL &amp; DELIVERY ADDRESS</th>
+                        <th className="py-3 px-4">ORDERS</th>
+                        <th className="py-3 px-4">TOTAL SPENT</th>
+                        <th className="py-3 px-4 text-right">LAST ORDER</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1E2330]/60">
+                      {actualCustomers.map((c) => (
+                        <tr key={c.id} className="hover:bg-[#161B24]">
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-white">{c.name}</div>
+                            {c.phone && <div className="text-[10px] text-emerald-400 mt-0.5">{c.phone}</div>}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="text-zinc-300">{c.email}</div>
+                            <div className="text-[11px] text-zinc-400 mt-0.5 whitespace-normal max-w-xs">
+                              {[c.address, c.city, c.pincode].filter(Boolean).join(', ')}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-white">{c.ordersCount} drops</td>
+                          <td className="py-3.5 px-4 font-black text-emerald-400">₹{c.totalSpent.toLocaleString('en-IN')}</td>
+                          <td className="py-3.5 px-4 text-right text-zinc-400">{c.lastOrder}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-
-        {/* ==================== TAB: STORE SETTINGS ==================== */}
+        {/* ==================== TAB 7: STORE SETTINGS ==================== */}
         {activeTab === 'settings' && (
           <form onSubmit={handleSaveSettings} className="max-w-3xl space-y-6">
-            <div className="p-6 rounded-xl bg-[#151515] border border-zinc-800 space-y-4 text-xs font-mono">
-              <h3 className="font-display font-extrabold text-base text-white uppercase tracking-wider mb-2">
-                Brand &amp; Legal Identity
+            {/* Production Readiness Live Status Card */}
+            {systemStatus && (
+              <div className="p-5 rounded-2xl bg-[#12151D] border border-[#1E2330] space-y-3 text-xs font-mono">
+                <div className="flex items-center justify-between border-b border-[#1E2330] pb-2.5">
+                  <div className="flex items-center space-x-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <h3 className="font-extrabold text-sm text-white uppercase tracking-wider">
+                      Live Production Readiness Check
+                    </h3>
+                  </div>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold uppercase">
+                    {systemStatus.nodeEnv}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#242C3A]">
+                    <div className="text-[10px] text-zinc-500 uppercase">Database &amp; Images</div>
+                    <div className={`font-bold mt-1 ${systemStatus.databasePersistent ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {systemStatus.databasePersistent ? '✓ ' : '⚠ '}
+                      {systemStatus.databaseMode}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#242C3A]">
+                    <div className="text-[10px] text-zinc-500 uppercase">Real Gmail Dispatch</div>
+                    <div className={`font-bold mt-1 ${systemStatus.emailConfigured ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {systemStatus.emailConfigured ? `✓ Live (${systemStatus.emailAccount})` : '⚠ Log Mode (Add EMAIL_USER & EMAIL_PASS)'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#242C3A]">
+                    <div className="text-[10px] text-zinc-500 uppercase">Real SMS Gateway</div>
+                    <div className={`font-bold mt-1 ${systemStatus.smsConfigured ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {systemStatus.smsConfigured ? `✓ Fast2SMS Active (+91 ${systemStatus.ownerNotificationPhone})` : '⚠ Log Mode (Add FAST2SMS_API_KEY)'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#242C3A]">
+                    <div className="text-[10px] text-zinc-500 uppercase">Razorpay Gateway</div>
+                    <div className={`font-bold mt-1 ${systemStatus.razorpayLive ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {systemStatus.razorpayLive ? '✓ Live Keys Active' : '⚠ Test Mode (UPI QR Always Live)'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#242C3A]">
+                    <div className="text-[10px] text-zinc-500 uppercase">Customer WhatsApp Confirmation</div>
+                    <div className={`font-bold mt-1 ${systemStatus.whatsappConfigured ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {systemStatus.whatsappConfigured
+                        ? `✓ Auto-Send Active (${systemStatus.whatsappProvider})`
+                        : '● 1-Click Direct WhatsApp Active (Add WHATSAPP_CLOUD_TOKEN or WHATSAPP_WEBHOOK_URL)'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#242C3A]">
+                    <div className="text-[10px] text-zinc-500 uppercase">Owner Direct WhatsApp (+91 {systemStatus.ownerNotificationPhone})</div>
+                    <div className={`font-bold mt-1 ${systemStatus.ownerWhatsappConfigured ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {systemStatus.ownerWhatsappConfigured
+                        ? `✓ Direct Server Auto-Send (${systemStatus.ownerWhatsappProvider})`
+                        : '⚠ Add CallMeBot Key below or OWNER_CALLMEBOT_APIKEY for automatic phone alerts'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="p-6 rounded-2xl bg-[#12151D] border border-[#1E2330] space-y-4 text-xs font-mono">
+              <h3 className="font-extrabold text-sm text-white uppercase tracking-wider mb-2">
+                Brand &amp; Legal Configuration
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -906,7 +1889,7 @@ export const AdminDashboard = () => {
                     type="text"
                     value={settingsForm.storeName}
                     onChange={(e) => setSettingsForm({ ...settingsForm, storeName: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -916,8 +1899,22 @@ export const AdminDashboard = () => {
                     type="text"
                     value={settingsForm.ownerName}
                     onChange={(e) => setSettingsForm({ ...settingsForm, ownerName: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-zinc-400 mb-1">Order Alert Email (Destination) *</label>
+                  <input
+                    type="email"
+                    required
+                    value={settingsForm.email}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, email: e.target.value })}
+                    className="w-full bg-[#0B0D12] border border-emerald-500/50 px-3.5 py-2.5 rounded-xl text-emerald-400 font-bold focus:outline-none focus:border-emerald-500"
+                  />
+                  <span className="text-[10px] text-zinc-500 block mt-1">
+                    All new order notifications are delivered here.
+                  </span>
                 </div>
 
                 <div>
@@ -926,134 +1923,209 @@ export const AdminDashboard = () => {
                     type="text"
                     value={settingsForm.tagline}
                     onChange={(e) => setSettingsForm({ ...settingsForm, tagline: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Support Email</label>
+                  <label className="block text-zinc-400 mb-1">Owner Mobile / WhatsApp Alert Number *</label>
                   <input
-                    type="email"
-                    value={settingsForm.email}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, email: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    type="tel"
+                    value={settingsForm.ownerNotificationPhone || '9601570814'}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, ownerNotificationPhone: e.target.value.replace(/\D/g, '').slice(-10), phone: `+91 ${e.target.value.replace(/\D/g, '').slice(-10)}` })}
+                    placeholder="9601570814"
+                    className="w-full bg-[#0B0D12] border border-emerald-500/50 px-3.5 py-2.5 rounded-xl text-emerald-400 font-bold focus:outline-none focus:border-emerald-500"
                   />
+                  <span className="text-[10px] text-zinc-500 block mt-1">
+                    Server sends complete order details here automatically (zero customer action needed).
+                  </span>
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Free Shipping Threshold (INR ₹)</label>
+                  <label className="block text-zinc-400 mb-1">Owner Auto-WhatsApp Key (CallMeBot Free API Key)</label>
+                  <input
+                    type="password"
+                    value={settingsForm.callmebotApiKey || ''}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, callmebotApiKey: e.target.value })}
+                    placeholder={adminData?.settings?.callmebotConfigured ? '•••••••• (CallMeBot Key Saved)' : 'Paste CallMeBot API Key to auto-send directly to 96015 70814'}
+                    className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-emerald-400 font-mono focus:outline-none focus:border-emerald-500"
+                  />
+                  <span className="text-[10px] text-zinc-500 block mt-1">
+                    Free setup: send &ldquo;I allow callmebot to send me messages&rdquo; on WhatsApp to +34 644 71 81 99 from +91 {settingsForm.ownerNotificationPhone || '9601570814'}, then paste the key you receive.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-zinc-400 mb-1">Morbi City Shipping Charge (INR ₹)</label>
                   <input
                     type="number"
-                    value={settingsForm.freeShippingThreshold}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, freeShippingThreshold: Number(e.target.value) })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    value={settingsForm.morbiShippingFee ?? 40}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, morbiShippingFee: Number(e.target.value) })}
+                    className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500"
                   />
+                  <span className="text-[10px] text-zinc-500 block mt-1">
+                    Default: ₹40 for Morbi deliveries.
+                  </span>
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Standard Shipping Fee (INR ₹)</label>
+                  <label className="block text-zinc-400 mb-1">Outside Morbi Shipping Charge (INR ₹)</label>
                   <input
                     type="number"
-                    value={settingsForm.standardShippingFee}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, standardShippingFee: Number(e.target.value) })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    value={settingsForm.outsideMorbiShippingFee ?? 60}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, outsideMorbiShippingFee: Number(e.target.value), standardShippingFee: Number(e.target.value) })}
+                    className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500"
                   />
+                  <span className="text-[10px] text-zinc-500 block mt-1">
+                    Default: ₹60 for orders outside Morbi.
+                  </span>
                 </div>
               </div>
 
-              {/* PAYMENT GATEWAY & DIRECT BANK UPI SETTINGS */}
-              <div className="pt-6 border-t border-zinc-800 space-y-4">
+              {/* Payment Gateway & UPI Settings */}
+              <div className="pt-5 border-t border-[#1E2330] space-y-5">
                 <div className="flex items-center space-x-2">
-                  <CreditCard className="w-4 h-4 text-[#C6FF00]" />
-                  <h3 className="font-display font-extrabold text-sm text-white uppercase tracking-wider">
-                    Bank Settlements &amp; Gateway Configuration
+                  <CreditCard className="w-4 h-4 text-emerald-400" />
+                  <h3 className="font-extrabold text-sm text-white uppercase tracking-wider">
+                    Bank Settlements &amp; Merchant UPI
                   </h3>
                 </div>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Configure where customer payments are deposited. When customers scan the dynamic UPI QR, their UPI app automatically opens with the exact cart total prefilled.
-                </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                   <div>
                     <label className="block text-zinc-300 font-bold mb-1">
                       Merchant UPI ID (Direct Bank Deposit) *
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. rajsolanki@okaxis or your-upi@ybl"
+                      required
                       value={settingsForm.upiId || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, upiId: e.target.value })}
-                      className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-[#C6FF00] font-bold focus:outline-none focus:border-[#C6FF00]"
+                      placeholder="e.g. rajsolanki23726@oksbi"
+                      className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-emerald-400 font-bold focus:outline-none focus:border-emerald-500 font-mono text-xs"
                     />
                     <span className="text-[10px] text-zinc-500 block mt-1">
-                      Scanned payments land directly into your bank linked to this UPI ID with 0% fee.
+                      Current: <strong className="text-emerald-400 font-mono">{settingsForm.upiId}</strong>. Scanned payments land directly into your bank account.
                     </span>
                   </div>
 
                   <div>
                     <label className="block text-zinc-300 font-bold mb-1">
-                      Payee Business Name (Shown on GPay/PhonePe)
+                      Payee Business Name
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. TEE AND TREND - Raj Solanki"
                       value={settingsForm.payeeName || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, payeeName: e.target.value })}
-                      className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                      placeholder="e.g. TEE AND TREND - Raj Solanki"
+                      className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500 text-xs"
                     />
-                    <span className="text-[10px] text-zinc-500 block mt-1">
-                      Displayed on customer's screen when making the UPI transfer.
-                    </span>
                   </div>
+                </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-zinc-300 font-bold mb-1">
-                      Razorpay Key ID (For Automated Cards &amp; NetBanking)
+                {/* Merchant QR Code Section */}
+                <div className="bg-[#0B0D12] border border-[#242C3A] p-4 rounded-xl space-y-3">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <span className="font-bold text-white text-xs block">Official Merchant QR Code Image</span>
+                      <p className="text-[11px] text-zinc-400">This exact QR code is displayed to customers during checkout.</p>
+                    </div>
+                    <label className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs cursor-pointer flex items-center space-x-1.5 transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{isUploadingQr ? 'Uploading...' : 'Upload New QR Image'}</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleQrUpload} 
+                        className="hidden" 
+                      />
                     </label>
-                    <input
-                      type="text"
-                      placeholder="rzp_live_... or rzp_test_..."
-                      value={settingsForm.razorpayKeyId || ''}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, razorpayKeyId: e.target.value })}
-                      className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white font-mono focus:outline-none focus:border-[#C6FF00]"
-                    />
-                    <span className="text-[10px] text-zinc-500 block mt-1">
-                      Obtained from your Razorpay Dashboard &gt; Settings &gt; API Keys.
-                    </span>
+                  </div>
+
+                  <div className="flex items-center space-x-4 pt-1">
+                    <div className="w-28 h-28 rounded-xl bg-white p-1.5 border-2 border-emerald-500/50 shadow flex-shrink-0 overflow-hidden">
+                      <img 
+                        src={settingsForm.qrCodeImage || '/images/upi-qr-code.jpeg'} 
+                        alt="Store Merchant QR Code" 
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="text-xs space-y-1">
+                      <div className="text-zinc-300 font-bold">QR File: <span className="font-mono text-emerald-400">{settingsForm.qrCodeImage || '/images/upi-qr-code.jpeg'}</span></div>
+                      <div className="text-zinc-400 text-[11px]">Linked to UPI: <strong className="text-white font-mono">{settingsForm.upiId}</strong></div>
+                      <div className="text-[10px] text-zinc-500">Supports all UPI apps: PhonePe, Google Pay, Paytm, BHIM, CRED.</div>
+                    </div>
                   </div>
                 </div>
 
-                {/* PAYMENT METHOD TOGGLES */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-                  <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settingsForm.enableUpiQr !== false}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, enableUpiQr: e.target.checked })}
-                      className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
-                    />
-                    <span className="text-xs text-white font-bold">Dynamic UPI QR (Pre-filled Amount)</span>
-                  </label>
+                {/* Razorpay Gateway Settings */}
+                <div className="bg-[#0B0D12] border border-[#242C3A] p-4 rounded-xl space-y-4">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <span className="font-bold text-white text-xs flex items-center space-x-2">
+                        <CreditCard className="w-4 h-4 text-blue-400" />
+                        <span>Razorpay Payment Gateway</span>
+                      </span>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">Allow customers to pay via Credit/Debit Cards, NetBanking, and Auto-UPI.</p>
+                    </div>
+                    
+                    <button
+                      type="button"
+                      onClick={() => setSettingsForm(prev => ({ ...prev, enableRazorpay: !prev.enableRazorpay }))}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all border ${
+                        settingsForm.enableRazorpay 
+                          ? 'bg-blue-600 border-blue-500 text-white shadow-sm' 
+                          : 'bg-zinc-800 border-zinc-700 text-zinc-400'
+                      }`}
+                    >
+                      {settingsForm.enableRazorpay ? '✓ Razorpay Enabled' : '○ Razorpay Disabled'}
+                    </button>
+                  </div>
 
-                  <label className="flex items-center space-x-2 p-3 rounded-lg bg-[#1D1D1D] border border-zinc-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settingsForm.enableRazorpay !== false}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, enableRazorpay: e.target.checked })}
-                      className="rounded text-[#C6FF00] focus:ring-[#C6FF00]"
-                    />
-                    <span className="text-xs text-white font-bold">Razorpay Automated Gateway</span>
-                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div>
+                      <label className="block text-zinc-300 font-bold mb-1">
+                        Razorpay Key ID *
+                      </label>
+                      <input
+                        type="text"
+                        value={settingsForm.razorpayKeyId || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, razorpayKeyId: e.target.value })}
+                        placeholder="rzp_test_... or rzp_live_..."
+                        className="w-full bg-[#12151D] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-blue-500"
+                      />
+                      <span className="text-[10px] text-zinc-500 block mt-1">
+                        Found in your Razorpay Dashboard → Settings → API Keys.
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block text-zinc-300 font-bold mb-1">
+                        Razorpay Key Secret (Optional)
+                      </label>
+                      <input
+                        type="password"
+                        value={settingsForm.razorpayKeySecret || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, razorpayKeySecret: e.target.value })}
+                        placeholder="••••••••••••••••"
+                        className="w-full bg-[#12151D] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white font-mono text-xs focus:outline-none focus:border-blue-500"
+                      />
+                      <span className="text-[10px] text-zinc-500 block mt-1">
+                        Used for server-side webhook and payment verification.
+                      </span>
+                    </div>
+                  </div>
                 </div>
+
               </div>
 
-              <div className="pt-4 border-t border-zinc-800">
+              <div className="pt-4 border-t border-[#1E2330]">
                 <button
                   type="submit"
-                  className="px-6 py-3 rounded bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold text-xs uppercase font-mono tracking-wider transition-colors flex items-center space-x-2"
+                  className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition-all flex items-center space-x-2 shadow-md shadow-emerald-500/10"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Save Store Configuration</span>
+                  <span>Save Configuration</span>
                 </button>
               </div>
 
@@ -1063,146 +2135,462 @@ export const AdminDashboard = () => {
 
       </main>
 
-      {/* ==================== ADD / EDIT PRODUCT MODAL ==================== */}
+      {/* ==================== ADD / EDIT PRODUCT MODAL (CLEAN EDITORIAL STUDIO) ==================== */}
       {isAddProductOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="relative w-full max-w-xl rounded-xl bg-[#151515] border border-zinc-700 p-6 text-white text-xs font-mono space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm animate-fadeIn"
+          onClick={() => setIsAddProductOpen(false)}
+        >
+          <form
+            onSubmit={handleSaveNewProduct}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl bg-white text-zinc-900 shadow-2xl border border-zinc-200 overflow-hidden font-sans"
+          >
             
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
-              <h3 className="font-display font-black text-base uppercase text-white">
-                {editingProduct ? 'Edit Street Grail' : 'Add New Streetwear Silhouette'}
-              </h3>
-              <button onClick={() => setIsAddProductOpen(false)} className="text-zinc-400 hover:text-white">
-                <X className="w-5 h-5" />
+            {/* FIXED TOP HEADER */}
+            <div className="flex-shrink-0 px-5 sm:px-6 py-4 bg-zinc-950 text-white flex items-center justify-between border-b border-zinc-800">
+              <div className="flex items-center space-x-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500 text-black flex items-center justify-center font-black">
+                  <Package className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-display font-black text-sm sm:text-base uppercase tracking-tight leading-none">
+                    {editingProduct ? 'Edit Product' : 'Add New Product'}
+                  </h3>
+                  <p className="text-[11px] font-mono text-zinc-400 mt-1">
+                    {editingProduct ? `Editing ${editingProduct.name}` : 'Publish straight to your live TEE & TREND storefront'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsAddProductOpen(false)}
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveNewProduct} className="space-y-4">
-              <div>
-                <label className="block text-zinc-400 mb-1">Product Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={newProductForm.name}
-                  onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
-                  placeholder="e.g. TOKYO NEON OVERSIZED HEAVYWEIGHT"
-                  className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                />
-              </div>
+            {/* SCROLLABLE BODY (2-COLUMN SPLIT) */}
+            <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+              
+              {/* LEFT COLUMN: CLEAN FORM CONTROLS (7 Cols) */}
+              <div className="lg:col-span-7 p-5 sm:p-6 space-y-5 bg-white">
 
-              <div className="grid grid-cols-2 gap-3">
+                {/* Product Name */}
                 <div>
-                  <label className="block text-zinc-400 mb-1">Category</label>
-                  <select
-                    value={newProductForm.category}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                  >
-                    <option value="Oversized">Oversized</option>
-                    <option value="Acid Wash">Acid Wash</option>
-                    <option value="Graphic Back-Print">Graphic Back-Print</option>
-                    <option value="Boxy Cut">Boxy Cut</option>
-                    <option value="Heavyweight Basics">Heavyweight Basics</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-zinc-400 mb-1">Fit Silhouette</label>
-                  <select
-                    value={newProductForm.fit}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, fit: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                  >
-                    <option value="Oversized Fit">Oversized Fit</option>
-                    <option value="Boxy Cut">Boxy Cut</option>
-                    <option value="Relaxed Fit">Relaxed Fit</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-zinc-400 mb-1">Price (₹) *</label>
-                  <input
-                    type="number"
-                    required
-                    value={newProductForm.price}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, price: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">MRP Price (₹)</label>
-                  <input
-                    type="number"
-                    value={newProductForm.originalPrice}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, originalPrice: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Stock Units *</label>
-                  <input
-                    type="number"
-                    required
-                    value={newProductForm.stock}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, stock: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-zinc-400 mb-1">Fabric GSM</label>
+                  <label className="block text-xs font-bold text-zinc-800 mb-1.5">
+                    Product Name *
+                  </label>
                   <input
                     type="text"
-                    value={newProductForm.gsm}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, gsm: e.target.value })}
-                    placeholder="280 GSM French Terry"
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                    required
+                    value={newProductForm.name}
+                    onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
+                    placeholder="e.g. TEE&TREND Formula 1 Grand Prix Oversized Tee"
+                    className="w-full bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 rounded-xl text-zinc-950 font-medium focus:bg-white focus:outline-none focus:border-zinc-950 text-sm placeholder-zinc-400 transition-colors"
                   />
                 </div>
+
+                {/* Category, Fit & GSM */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-800 mb-1.5">Category *</label>
+                    <select
+                      value={newProductForm.category}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value })}
+                      className="w-full bg-zinc-50 border border-zinc-200 px-3 py-2.5 rounded-xl text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-950 text-xs font-semibold cursor-pointer"
+                    >
+                      <option value="Oversized Tees">Oversized Tees</option>
+                      <option value="Polo T-Shirts">Polo T-Shirts</option>
+                      <option value="Sweatshirts">Sweatshirts</option>
+                      <option value="Hoodies">Hoodies</option>
+                      <option value="Custom">+ Custom Category</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-800 mb-1.5">Fit Style *</label>
+                    <select
+                      value={newProductForm.fit}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, fit: e.target.value })}
+                      className="w-full bg-zinc-50 border border-zinc-200 px-3 py-2.5 rounded-xl text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-950 text-xs font-semibold cursor-pointer"
+                    >
+                      <option value="Oversized Fit">Oversized Fit</option>
+                      <option value="Regular Fit">Regular Fit</option>
+                      <option value="Boxy Cut">Boxy Cut</option>
+                      <option value="Relaxed Fit">Relaxed Fit</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-800 mb-1.5">Fabric GSM</label>
+                    <input
+                      type="text"
+                      value={newProductForm.gsm}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, gsm: e.target.value })}
+                      placeholder="240 GSM Combed Cotton"
+                      className="w-full bg-zinc-50 border border-zinc-200 px-3 py-2.5 rounded-xl text-zinc-900 focus:bg-white focus:outline-none focus:border-zinc-950 text-xs font-medium"
+                    />
+                  </div>
+                </div>
+
+                {newProductForm.category === 'Custom' && (
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-800 mb-1.5">Custom Category Name *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Cargo Joggers"
+                      value={newProductForm.customCategory}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, customCategory: e.target.value })}
+                      className="w-full bg-zinc-50 border border-zinc-300 px-3.5 py-2 rounded-xl text-zinc-950 text-xs font-semibold focus:bg-white focus:outline-none focus:border-zinc-950"
+                    />
+                  </div>
+                )}
+
+                {/* DUAL PRICING + STOCK ROW */}
+                <div className="pt-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-bold text-zinc-800">
+                      Pricing &amp; Inventory
+                    </label>
+                    <span className="text-[11px] font-mono text-zinc-500">
+                      Higher MRP shown struck-through · Lower price is actual selling price
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* Cut-out MRP Price */}
+                    <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[11px] font-bold text-zinc-600">Cut-Out MRP (₹) *</span>
+                        <span className="text-[10px] font-mono text-zinc-400 line-through">
+                          ₹{Number(newProductForm.originalPrice || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        value={newProductForm.originalPrice}
+                        onChange={(e) => handleOriginalPriceChange(e.target.value)}
+                        className="w-full bg-white border border-zinc-200 px-3 py-2 rounded-lg text-zinc-700 font-mono font-bold text-sm focus:outline-none focus:border-zinc-950"
+                      />
+                    </div>
+
+                    {/* Actual Selling Price */}
+                    <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-300">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[11px] font-bold text-emerald-900">Actual Price (₹) *</span>
+                        {newProductForm.discount && (
+                          <span className="text-[10px] font-mono font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded">
+                            {newProductForm.discount}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        value={newProductForm.price}
+                        onChange={(e) => handlePriceChange(e.target.value)}
+                        className="w-full bg-white border border-emerald-400 px-3 py-2 rounded-lg text-zinc-950 font-mono font-black text-sm focus:outline-none focus:border-emerald-700"
+                      />
+                    </div>
+
+                    {/* Stock Units */}
+                    <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[11px] font-bold text-zinc-600">Stock Qty *</span>
+                        <span className="text-[10px] font-mono text-zinc-400">Units</span>
+                      </div>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        value={newProductForm.stock}
+                        onChange={(e) => setNewProductForm({ ...newProductForm, stock: Number(e.target.value) })}
+                        className="w-full bg-white border border-zinc-200 px-3 py-2 rounded-lg text-zinc-900 font-mono font-bold text-sm focus:outline-none focus:border-zinc-950"
+                      />
+                    </div>
+                  </div>
+
+                  {Number(newProductForm.originalPrice) > 0 && Number(newProductForm.price) >= Number(newProductForm.originalPrice) && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center space-x-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                      <span>Actual price (₹{newProductForm.price}) must be lower than the cut-out MRP (₹{newProductForm.originalPrice}).</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* SIZES & TAGS */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-800 mb-2">Available Sizes *</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {allAvailableSizes.map((sz) => {
+                        const isSelected = newProductForm.sizes?.includes(sz);
+                        return (
+                          <button
+                            type="button"
+                            key={sz}
+                            onClick={() => toggleSize(sz)}
+                            className={`h-8 min-w-[40px] px-2.5 rounded-lg font-mono font-bold text-xs transition-all border ${
+                              isSelected
+                                ? 'bg-zinc-950 text-white border-zinc-950 shadow-2xs'
+                                : 'bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400 hover:text-zinc-900'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-800 mb-2">Storefront Tags</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { key: 'isNewDrop', label: 'New Drop' },
+                        { key: 'isTrending', label: 'Trending' },
+                        { key: 'isBestSeller', label: 'Bestseller' }
+                      ].map((tag) => {
+                        const active = !!newProductForm[tag.key];
+                        return (
+                          <button
+                            key={tag.key}
+                            type="button"
+                            onClick={() => setNewProductForm({ ...newProductForm, [tag.key]: !active })}
+                            className={`h-8 px-3 rounded-lg text-xs font-bold transition-all border ${
+                              active
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                                : 'bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400 hover:text-zinc-900'
+                            }`}
+                          >
+                            {tag.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* PRODUCT PHOTO */}
+                <div className="pt-1 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-zinc-800 flex items-center space-x-1.5">
+                      <ImageIcon className="w-3.5 h-3.5 text-zinc-600" />
+                      <span>Product Photo *</span>
+                    </label>
+
+                    <div className="inline-flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200">
+                      <button
+                        type="button"
+                        onClick={() => setImageInputMode('upload')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                          imageInputMode === 'upload' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
+                        }`}
+                      >
+                        Upload
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImageInputMode('library')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                          imageInputMode === 'library' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
+                        }`}
+                      >
+                        Gallery
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImageInputMode('url')}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                          imageInputMode === 'url' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
+                        }`}
+                      >
+                        URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {imageInputMode === 'library' && (
+                    <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 max-h-32 overflow-y-auto p-2 bg-zinc-50 rounded-xl border border-zinc-200">
+                      {availableImageLibrary.map((imgItem, idx) => {
+                        const isChosen = newProductForm.imageUrl === imgItem.path;
+                        return (
+                          <button
+                            type="button"
+                            key={idx}
+                            onClick={() => setNewProductForm({ ...newProductForm, imageUrl: imgItem.path })}
+                            className={`aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all ${
+                              isChosen ? 'border-zinc-950 ring-2 ring-emerald-500/40' : 'border-transparent opacity-70 hover:opacity-100'
+                            }`}
+                            title={imgItem.label}
+                          >
+                            <img src={imgItem.path} alt={imgItem.label} className="w-full h-full object-cover" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {imageInputMode === 'upload' && (
+                    <label className="flex items-center justify-center space-x-3 p-4 border-2 border-dashed border-zinc-300 hover:border-zinc-950 rounded-xl cursor-pointer bg-zinc-50 hover:bg-zinc-100/70 transition-colors">
+                      <Upload className="w-5 h-5 text-zinc-600" />
+                      <div className="text-left">
+                        <div className="text-zinc-900 font-bold text-xs">
+                          {isUploadingImage ? 'Uploading & Optimizing...' : 'Click to upload garment photo'}
+                        </div>
+                        <div className="text-[11px] text-zinc-500">JPG, PNG, or WEBP from your device</div>
+                      </div>
+                      <input type="file" accept="image/*" onChange={handleImageFileUpload} className="hidden" />
+                    </label>
+                  )}
+
+                  {imageInputMode === 'url' && (
+                    <input
+                      type="text"
+                      placeholder="Paste direct image link (https://...)"
+                      value={newProductForm.imageUrl}
+                      onChange={(e) => setNewProductForm({ ...newProductForm, imageUrl: e.target.value })}
+                      className="w-full bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 rounded-xl text-zinc-900 text-xs focus:bg-white focus:outline-none focus:border-zinc-950"
+                    />
+                  )}
+                </div>
+
+                {/* Description */}
                 <div>
-                  <label className="block text-zinc-400 mb-1">Image URL</label>
-                  <input
-                    type="url"
-                    value={newProductForm.imageUrl}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, imageUrl: e.target.value })}
-                    className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
+                  <label className="block text-xs font-bold text-zinc-800 mb-1.5">Description</label>
+                  <textarea
+                    rows={2}
+                    value={newProductForm.description}
+                    onChange={(e) => setNewProductForm({ ...newProductForm, description: e.target.value })}
+                    placeholder="High-density 240 GSM drop-shoulder silhouette..."
+                    className="w-full bg-zinc-50 border border-zinc-200 px-3.5 py-2 rounded-xl text-zinc-900 text-xs placeholder-zinc-400 focus:bg-white focus:outline-none focus:border-zinc-950"
                   />
+                </div>
+
+              </div>
+
+              {/* RIGHT COLUMN: LIVE STOREFRONT PREVIEW CANVAS (5 Cols) */}
+              <div className="lg:col-span-5 bg-zinc-100/80 border-t lg:border-t-0 lg:border-l border-zinc-200 p-5 sm:p-6 flex flex-col items-center justify-center">
+                <div className="w-full max-w-[270px] space-y-3">
+                  <div className="flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                    <span className="flex items-center space-x-1.5">
+                      <Eye className="w-3.5 h-3.5 text-zinc-700" />
+                      <span>Storefront Preview</span>
+                    </span>
+                    <span className="text-emerald-600">● Live</span>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-lg">
+                    <div className="relative aspect-[3/4] w-full bg-zinc-100 overflow-hidden">
+                      <img
+                        src={newProductForm.imageUrl || '/images/tee-f1-beige.jpeg'}
+                        alt="Live preview"
+                        className="w-full h-full object-cover"
+                        onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                      />
+                      <div className="absolute top-3 left-3 flex flex-col gap-1">
+                        {newProductForm.discount && (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-mono font-bold text-[10px]">
+                            {newProductForm.discount}
+                          </span>
+                        )}
+                        {newProductForm.isBestSeller && (
+                          <span className="px-2 py-0.5 rounded-md bg-zinc-950 text-white font-bold text-[9px] uppercase">
+                            BESTSELLER
+                          </span>
+                        )}
+                        {newProductForm.isNewDrop && !newProductForm.isBestSeller && (
+                          <span className="px-2 py-0.5 rounded-md bg-zinc-950 text-emerald-400 font-mono font-bold text-[9px] uppercase">
+                            NEW DROP
+                          </span>
+                        )}
+                      </div>
+                      <div className="absolute bottom-3 left-3 flex items-center space-x-1">
+                        <span className="px-2 py-0.5 rounded-md bg-black/80 text-white font-mono text-[10px] font-semibold">
+                          {(newProductForm.gsm || '240 GSM').split(' ').slice(0, 2).join(' ')}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-md bg-white/90 text-zinc-900 font-mono text-[9px] font-bold uppercase">
+                          {newProductForm.fit || 'Oversized Fit'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 space-y-2">
+                      <div className="text-[10px] font-mono uppercase text-zinc-400 font-bold">
+                        {newProductForm.category === 'Custom' ? (newProductForm.customCategory || 'Custom') : newProductForm.category}
+                      </div>
+                      <div className="font-bold text-sm text-zinc-950 line-clamp-2 min-h-[2.5rem] leading-snug">
+                        {newProductForm.name || 'Your New Product Title'}
+                      </div>
+                      <div className="flex items-baseline space-x-2">
+                        <span className="text-lg font-black text-zinc-950 font-mono">
+                          ₹{Number(newProductForm.price || 0).toLocaleString('en-IN')}
+                        </span>
+                        {Number(newProductForm.originalPrice) > Number(newProductForm.price) && (
+                          <span className="text-xs text-zinc-400 line-through font-mono">
+                            ₹{Number(newProductForm.originalPrice).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        {newProductForm.discount && (
+                          <span className="text-[11px] font-bold text-emerald-600 font-mono">
+                            {newProductForm.discount}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {(newProductForm.sizes || []).map((sz) => (
+                          <span key={sz} className="px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50 text-[10px] font-mono font-bold text-zinc-700">
+                            {sz}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-zinc-400 mb-1">Streetwear Description</label>
-                <textarea
-                  rows={3}
-                  value={newProductForm.description}
-                  onChange={(e) => setNewProductForm({ ...newProductForm, description: e.target.value })}
-                  placeholder="Drop-shoulder silhouette with heavy screenprint..."
-                  className="w-full bg-[#1D1D1D] border border-zinc-700 px-3 py-2 rounded text-white focus:outline-none focus:border-[#C6FF00]"
-                />
+            </div>
+
+            {/* FIXED BOTTOM FOOTER */}
+            <div className="flex-shrink-0 px-5 sm:px-6 py-3.5 bg-zinc-50 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-xs font-mono text-zinc-600">
+                Cut-out: <span className="line-through text-zinc-400">₹{Number(newProductForm.originalPrice || 0).toLocaleString('en-IN')}</span>
+                <span className="mx-1.5">→</span>
+                Selling: <strong className="text-zinc-950">₹{Number(newProductForm.price || 0).toLocaleString('en-IN')}</strong>
+                {Number(newProductForm.originalPrice) > Number(newProductForm.price) && (
+                  <span className="ml-2 text-emerald-700 font-bold">
+                    (Saves ₹{(Number(newProductForm.originalPrice) - Number(newProductForm.price)).toLocaleString('en-IN')})
+                  </span>
+                )}
               </div>
 
-              <div className="flex justify-end space-x-3 pt-3 border-t border-zinc-800">
+              <div className="flex items-center space-x-2.5 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setIsAddProductOpen(false)}
-                  className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded text-zinc-300"
+                  className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700 font-bold text-xs transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-[#C6FF00] hover:bg-[#b0ea00] text-black font-extrabold uppercase rounded shadow-lg"
+                  className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-zinc-950 hover:bg-black text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center space-x-2 transition-all"
                 >
-                  {editingProduct ? 'Save Updates' : 'Publish Drop'}
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>{editingProduct ? 'Save Changes' : 'Publish Product'}</span>
                 </button>
               </div>
-            </form>
+            </div>
 
-          </div>
+          </form>
         </div>
       )}
 

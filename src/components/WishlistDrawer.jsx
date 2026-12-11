@@ -1,153 +1,136 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { X, Heart, Trash2, ShoppingCart, ArrowRight } from 'lucide-react';
+import { Heart, ShoppingBag, X, Star, ChevronRight, Ruler } from 'lucide-react';
 
 export const WishlistDrawer = () => {
   const { 
-    isWishlistOpen, 
-    setIsWishlistOpen, 
-    wishlist, 
-    toggleWishlist, 
-    products, 
-    addToCart, 
-    navigateTo, 
-    t 
+    isWishlistOpen,
+    setIsWishlistOpen,
+    wishlist,
+    products,
+    addToCart,
+    toggleWishlist,
+    navigateTo
   } = useStore();
 
   if (!isWishlistOpen) return null;
 
-  const wishlistedProducts = products.filter(p => wishlist.includes(p.id));
-
-  const handleMoveAllToBag = () => {
-    wishlistedProducts.forEach(prod => {
-      addToCart(prod, prod.sizes[0] || 'L', prod.colors?.[0]?.name, 1);
-    });
-    setIsWishlistOpen(false);
-  };
+  const wishlistProducts = products.filter(p => wishlist.includes(p.id));
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn">
+      {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={() => setIsWishlistOpen(false)}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md shadow-2xl flex flex-col bg-white border-l border-gray-200 text-gray-900">
+      <div className="fixed inset-y-0 right-0 flex pl-10 max-w-full">
+        <div className="w-screen max-w-md flex flex-col bg-white border-l border-zinc-200 shadow-2xl text-zinc-900">
           
           {/* HEADER */}
-          <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-white">
-            <div className="flex items-center space-x-2">
+          <div className="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
+            <div className="flex items-center space-x-2.5">
               <Heart className="w-5 h-5 text-red-500 fill-red-500" />
-              <h2 className="font-extrabold text-base text-gray-900">
-                Your Saved Wishlist ({wishlistedProducts.length})
+              <h2 className="font-extrabold text-sm uppercase tracking-wider text-zinc-950">
+                Saved Items
               </h2>
+              <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-mono font-bold">
+                {wishlist.length}
+              </span>
             </div>
             <button
               onClick={() => setIsWishlistOpen(false)}
-              className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"
+              className="p-1.5 rounded-full hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* LIST */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
-            {wishlistedProducts.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-                <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center text-red-400">
-                  <Heart className="w-8 h-8" />
+          {/* WISHLIST ITEMS */}
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+            {wishlistProducts.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-16 space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center">
+                  <Heart className="w-7 h-7 text-zinc-300" />
                 </div>
-                <h3 className="font-bold text-base text-gray-800">No Saved Items</h3>
-                <p className="text-xs text-gray-500 max-w-xs">
-                  Click the heart icon on any product to save it to your wishlist.
-                </p>
+                <div>
+                  <h3 className="font-bold text-base text-zinc-950">No Saved Pieces</h3>
+                  <p className="text-xs text-zinc-500 mt-1 max-w-xs mx-auto">
+                    Tap the heart icon on any drop to save it for later reference.
+                  </p>
+                </div>
                 <button
                   onClick={() => {
                     setIsWishlistOpen(false);
                     navigateTo('shop');
                   }}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-sm hover:bg-blue-700 transition-all"
+                  className="px-6 py-2.5 rounded-xl bg-zinc-950 text-white font-bold text-xs uppercase tracking-wider"
                 >
                   Explore Drops
                 </button>
               </div>
             ) : (
-              wishlistedProducts.map((product) => (
-                <div 
+              wishlistProducts.map((product) => (
+                <div
                   key={product.id}
-                  className="flex space-x-3.5 p-3 rounded-xl border border-gray-200 bg-white hover:border-gray-300 transition-all shadow-xs"
+                  className="flex gap-3.5 p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50 hover:border-zinc-300 transition-colors"
                 >
-                  <img
-                    src={product.images[0]}
-                    alt={product.name}
-                    className="w-20 h-24 object-cover rounded-lg bg-gray-100 border border-gray-100 flex-shrink-0 cursor-pointer"
+                  <button
                     onClick={() => {
                       setIsWishlistOpen(false);
                       navigateTo('product-detail', product);
                     }}
-                  />
+                    className="w-20 h-24 rounded-xl overflow-hidden flex-shrink-0 bg-zinc-100 border border-zinc-200"
+                  >
+                    <img
+                      src={product.images?.[0] || '/images/tee-f1-beige.jpeg'}
+                      alt={product.name}
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                      onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                    />
+                  </button>
 
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between">
-                        <h4 
-                          onClick={() => {
-                            setIsWishlistOpen(false);
-                            navigateTo('product-detail', product);
-                          }}
-                          className="font-bold text-xs text-gray-900 line-clamp-2 leading-snug cursor-pointer hover:text-blue-600"
-                        >
-                          {product.name}
-                        </h4>
-                        <button
-                          onClick={() => toggleWishlist(product.id)}
-                          className="p-1 text-gray-400 hover:text-red-500 transition-colors ml-1"
-                          title="Remove"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="text-xs font-black text-gray-900 mt-1">
-                        ₹{product.price.toLocaleString('en-IN')}
-                        {product.originalPrice && (
-                          <span className="text-gray-400 font-normal line-through ml-1.5 text-[11px]">
-                            ₹{product.originalPrice}
-                          </span>
-                        )}
-                      </div>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <h4 className="text-xs font-bold text-zinc-950 leading-snug line-clamp-2">
+                      {product.name}
+                    </h4>
+                    <div className="text-[10px] font-mono text-zinc-500 uppercase font-semibold">
+                      {product.category} • {product.gsm}
+                    </div>
+                    <div className="flex items-center space-x-1.5">
+                      <span className="text-sm font-black text-zinc-950 font-mono">
+                        ₹{Number(product.price).toLocaleString('en-IN')}
+                      </span>
+                      {product.originalPrice > product.price && (
+                        <span className="text-[11px] text-zinc-400 line-through font-mono">
+                          ₹{Number(product.originalPrice).toLocaleString('en-IN')}
+                        </span>
+                      )}
                     </div>
 
-                    <button
-                      onClick={() => {
-                        addToCart(product, product.sizes[0] || 'L', product.colors?.[0]?.name, 1);
-                        toggleWishlist(product.id);
-                      }}
-                      className="mt-2 py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-xs transition-all"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>Move to Cart</span>
-                    </button>
-
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        onClick={() => {
+                          addToCart(product, product.sizes?.[0] || 'L', product.colors?.[0]?.name, 1);
+                        }}
+                        className="flex-1 py-1.5 rounded-lg bg-zinc-950 hover:bg-black text-white font-bold text-[11px] uppercase tracking-wider font-mono text-center transition-colors"
+                      >
+                        Add to Bag
+                      </button>
+                      <button
+                        onClick={() => toggleWishlist(product.id)}
+                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
+                        title="Remove from Wishlist"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
             )}
           </div>
-
-          {/* FOOTER */}
-          {wishlistedProducts.length > 0 && (
-            <div className="p-4 border-t border-gray-200 bg-gray-50">
-              <button
-                onClick={handleMoveAllToBag}
-                className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wide flex items-center justify-center space-x-2 shadow-sm transition-all"
-              >
-                <span>Move All to Shopping Bag</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
 
         </div>
       </div>

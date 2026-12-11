@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { X, Trash2, Plus, Minus, ArrowRight, ShoppingCart, ShieldCheck, Truck, Tag } from 'lucide-react';
+import { 
+  X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck, Truck, Tag, Zap
+} from 'lucide-react';
 
 export const CartDrawer = () => {
   const { 
@@ -14,11 +16,14 @@ export const CartDrawer = () => {
     shippingFee,
     isFreeShipping,
     freeShippingThreshold,
+    morbiShippingFee,
+    outsideMorbiShippingFee,
+    isMorbiOrder,
+    setDeliveryCity,
     setIsCheckoutOpen,
     customerUser,
     requireCustomerGoogleAuth,
     navigateTo,
-    t,
     showToast
   } = useStore();
 
@@ -30,7 +35,8 @@ export const CartDrawer = () => {
 
   const handleApplyPromo = (e) => {
     e.preventDefault();
-    if (promoCode.trim().toUpperCase() === 'VIBE15' || promoCode.trim().toUpperCase() === 'RAJ15') {
+    const code = promoCode.trim().toUpperCase();
+    if (code === 'VIBE15' || code === 'RAJ15') {
       const discount = Math.round(cartSubtotal * 0.15);
       setPromoDiscount(discount);
       setPromoApplied(true);
@@ -42,81 +48,97 @@ export const CartDrawer = () => {
 
   const handleCheckoutClick = () => {
     setIsCartOpen(false);
-
-    // If customer is not logged in with Google, trigger Google Auth
     if (!customerUser) {
       requireCustomerGoogleAuth(() => {
         setIsCheckoutOpen(true);
       });
       return;
     }
-
     setIsCheckoutOpen(true);
   };
 
   const finalTotal = Math.max(0, cartTotal - promoDiscount);
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - cartSubtotal);
-  const freeShippingPercent = Math.min(100, Math.round((cartSubtotal / freeShippingThreshold) * 100));
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={() => setIsCartOpen(false)}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md shadow-2xl flex flex-col bg-white border-l border-gray-200 text-gray-900">
+      <div className="fixed inset-y-0 right-0 flex pl-10 max-w-full">
+        <div className="w-screen max-w-md flex flex-col bg-white border-l border-zinc-200 shadow-2xl text-zinc-900">
           
           {/* HEADER */}
-          <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-white">
-            <div className="flex items-center space-x-2">
-              <ShoppingCart className="w-5 h-5 text-blue-600" />
-              <h2 className="font-extrabold text-base text-gray-900">
-                Shopping Cart ({cart.reduce((a, b) => a + b.quantity, 0)} Items)
+          <div className="px-5 py-4 border-b border-zinc-200 flex items-center justify-between bg-white">
+            <div className="flex items-center space-x-2.5">
+              <ShoppingBag className="w-5 h-5 text-zinc-900" />
+              <h2 className="font-extrabold text-sm uppercase tracking-wider text-zinc-950">
+                Shopping Bag
               </h2>
+              <span className="px-2 py-0.5 rounded-full bg-zinc-950 text-white text-[10px] font-mono font-bold">
+                {cart.reduce((a, b) => a + b.quantity, 0)}
+              </span>
             </div>
             <button
               onClick={() => setIsCartOpen(false)}
-              className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"
+              className="p-1.5 rounded-full hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* FREE SHIPPING PROGRESS BAR */}
-          <div className="px-5 py-3 bg-blue-50/60 border-b border-blue-100 text-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="flex items-center space-x-1.5 text-gray-700">
-                <Truck className="w-3.5 h-3.5 text-blue-600" />
-                {isFreeShipping ? (
-                  <span className="text-green-700 font-bold">You unlocked FREE Express Delivery!</span>
-                ) : (
-                  <span>Add <strong className="text-blue-700 font-bold">₹{remainingForFreeShipping}</strong> more for FREE Shipping</span>
-                )}
-              </span>
-              <span className="text-[10px] text-gray-400 font-bold">{freeShippingPercent}%</span>
+          {/* SHIPPING RATE SELECTOR (MORBI ₹40 vs OUTSIDE MORBI ₹60) */}
+          {cart.length > 0 && (
+            <div className="px-5 py-3 bg-zinc-50 border-b border-zinc-200 text-xs space-y-2">
+              <div className="flex items-center justify-between text-zinc-700">
+                <div className="flex items-center space-x-1.5 font-semibold">
+                  <Truck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Delivery Shipping Zone</span>
+                </div>
+                <span className="font-mono font-bold text-emerald-700">
+                  {isMorbiOrder ? `Morbi (₹${morbiShippingFee})` : `Outside Morbi (₹${outsideMorbiShippingFee})`}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeliveryCity('Morbi')}
+                  className={`py-1.5 px-2.5 rounded-lg text-[11px] font-mono font-bold border transition-all ${
+                    isMorbiOrder
+                      ? 'bg-zinc-950 text-white border-zinc-950 shadow-2xs'
+                      : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400'
+                  }`}
+                >
+                  Morbi City · ₹{morbiShippingFee}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeliveryCity('Outside Morbi')}
+                  className={`py-1.5 px-2.5 rounded-lg text-[11px] font-mono font-bold border transition-all ${
+                    !isMorbiOrder
+                      ? 'bg-zinc-950 text-white border-zinc-950 shadow-2xs'
+                      : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400'
+                  }`}
+                >
+                  Outside Morbi · ₹{outsideMorbiShippingFee}
+                </button>
+              </div>
             </div>
-            <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-blue-600 transition-all duration-500 rounded-full"
-                style={{ width: `${freeShippingPercent}%` }}
-              />
-            </div>
-          </div>
+          )}
 
-          {/* CART ITEMS LIST */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+          {/* CART ITEMS */}
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
             {cart.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
-                  <ShoppingCart className="w-8 h-8" />
+              <div className="h-full flex flex-col items-center justify-center text-center py-16 space-y-5">
+                <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center">
+                  <ShoppingBag className="w-7 h-7 text-zinc-400" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="font-bold text-base text-gray-800">Your Cart is Empty</h3>
-                  <p className="text-xs text-gray-500">
-                    Explore our freshest 240+ GSM oversized drops and add to your bag.
+                  <h3 className="font-bold text-base text-zinc-950">Your Bag is Empty</h3>
+                  <p className="text-xs text-zinc-500 max-w-xs mx-auto">
+                    Browse our 240+ GSM streetwear atelier drops and add pieces to your bag.
                   </p>
                 </div>
                 <button
@@ -124,150 +146,150 @@ export const CartDrawer = () => {
                     setIsCartOpen(false);
                     navigateTo('shop');
                   }}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-sm hover:bg-blue-700 transition-all"
+                  className="px-6 py-2.5 rounded-xl bg-zinc-950 text-white font-bold text-xs uppercase tracking-wider"
                 >
-                  Start Shopping
+                  Explore Drops
                 </button>
               </div>
             ) : (
               cart.map((item) => (
                 <div 
                   key={item.cartId}
-                  className="flex space-x-3.5 p-3 rounded-xl border border-gray-200 bg-white hover:border-gray-300 transition-all shadow-xs"
+                  className="flex gap-3.5 p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50 hover:border-zinc-300 transition-colors"
                 >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-20 h-24 object-cover rounded-lg bg-gray-100 border border-gray-100 flex-shrink-0"
-                  />
+                  <div className="w-16 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-zinc-100 border border-zinc-200">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                    />
+                  </div>
 
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between">
-                        <h4 className="font-bold text-xs text-gray-900 line-clamp-2 leading-snug">
-                          {item.name}
-                        </h4>
-                        <button
-                          onClick={() => removeFromCart(item.cartId)}
-                          className="p-1 text-gray-400 hover:text-red-500 transition-colors ml-1"
-                          title="Remove item"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="text-[11px] text-gray-500 mt-1 flex items-center space-x-2">
-                        <span>Size: <strong className="text-gray-900 font-semibold">{item.size}</strong></span>
-                        <span>•</span>
-                        <span>{item.color}</span>
-                      </div>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <h4 className="text-xs font-bold text-zinc-950 leading-snug line-clamp-2">
+                      {item.name}
+                    </h4>
+                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-500 uppercase font-semibold">
+                      <span className="px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700">{item.size}</span>
+                      {item.color && item.color !== 'Standard' && (
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-700">{item.color}</span>
+                      )}
+                    </div>
+                    <div className="text-sm font-black text-zinc-950 font-mono">
+                      ₹{(item.price * item.quantity).toLocaleString('en-IN')}
                     </div>
 
-                    <div className="flex items-center justify-between mt-2.5">
-                      <div className="flex items-center border border-gray-300 rounded-lg bg-gray-50">
+                    {/* Qty Controls */}
+                    <div className="flex items-center justify-between pt-1">
+                      <div className="flex items-center border border-zinc-300 rounded-lg overflow-hidden bg-white text-xs">
                         <button
                           onClick={() => updateCartQuantity(item.cartId, item.quantity - 1)}
-                          className="px-2 py-0.5 text-gray-600 hover:text-blue-600"
+                          className="px-2.5 py-1 hover:bg-zinc-100 text-zinc-700 font-bold font-mono transition-colors"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
-                        <span className="px-2 text-xs font-bold text-gray-900">
-                          {item.quantity}
-                        </span>
+                        <span className="px-2.5 py-1 font-bold font-mono text-zinc-950">{item.quantity}</span>
                         <button
                           onClick={() => updateCartQuantity(item.cartId, item.quantity + 1)}
-                          className="px-2 py-0.5 text-gray-600 hover:text-blue-600"
+                          className="px-2.5 py-1 hover:bg-zinc-100 text-zinc-700 font-bold font-mono transition-colors"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
 
-                      <span className="font-black text-sm text-gray-900">
-                        ₹{(item.price * item.quantity).toLocaleString('en-IN')}
-                      </span>
+                      <button
+                        onClick={() => removeFromCart(item.cartId)}
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        title="Remove item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-
                   </div>
                 </div>
               ))
             )}
           </div>
 
-          {/* FOOTER TOTALS & PROCEED TO CHECKOUT */}
+          {/* FOOTER: PROMO CODE + ORDER SUMMARY */}
           {cart.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-gray-200 bg-gray-50 space-y-3">
+            <div className="border-t border-zinc-200 px-5 py-5 space-y-4 bg-white">
               
-              {/* PROMO COUPON */}
+              {/* Promo Code */}
               {!promoApplied ? (
-                <form onSubmit={handleApplyPromo} className="flex space-x-2">
+                <form onSubmit={handleApplyPromo} className="flex gap-2">
                   <div className="relative flex-1">
-                    <Tag className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Tag className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Coupon Code (e.g. VIBE15)"
                       value={promoCode}
                       onChange={(e) => setPromoCode(e.target.value)}
-                      className="w-full bg-white border border-gray-300 pl-8 pr-3 py-1.5 text-xs uppercase font-medium rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Coupon code (try VIBE15)"
+                      className="w-full pl-9 pr-3 py-2.5 text-xs font-mono font-bold rounded-xl border border-zinc-300 bg-zinc-50 focus:outline-none focus:border-zinc-900 text-zinc-900 placeholder-zinc-400"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 bg-gray-800 hover:bg-gray-900 text-xs font-bold rounded-lg text-white transition-colors"
+                    className="py-2.5 px-4 rounded-xl bg-zinc-950 text-white font-bold text-xs uppercase font-mono"
                   >
                     Apply
                   </button>
                 </form>
               ) : (
-                <div className="flex items-center justify-between text-xs bg-green-50 border border-green-200 px-3 py-1.5 rounded-lg text-green-700 font-medium">
-                  <span>Coupon VIBE15 (-15%) Applied</span>
-                  <button 
-                    onClick={() => { setPromoApplied(false); setPromoDiscount(0); }}
-                    className="text-gray-500 hover:text-red-600 text-[11px] underline"
-                  >
-                    Remove
-                  </button>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 font-mono">
+                  <span>✓ VIBE15 Applied — 15% Off</span>
+                  <span className="text-emerald-700">-₹{promoDiscount.toLocaleString('en-IN')}</span>
                 </div>
               )}
 
-              {/* BREAKDOWN */}
-              <div className="space-y-1.5 text-xs pt-1">
-                <div className="flex justify-between text-gray-600">
-                  <span>Subtotal</span>
-                  <span>₹{cartSubtotal.toLocaleString('en-IN')}</span>
+              {/* Summary */}
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-zinc-600">
+                  <span>Subtotal ({cart.reduce((a,b) => a+b.quantity,0)} items)</span>
+                  <span className="font-mono font-bold">₹{cartSubtotal.toLocaleString('en-IN')}</span>
                 </div>
                 {promoDiscount > 0 && (
-                  <div className="flex justify-between text-green-700 font-semibold">
-                    <span>Discount (15%)</span>
-                    <span>-₹{promoDiscount.toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between text-emerald-600">
+                    <span>Coupon Discount (VIBE15)</span>
+                    <span className="font-mono font-bold">-₹{promoDiscount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-gray-600">
-                  <span>Delivery Charges</span>
-                  <span>{isFreeShipping ? <strong className="text-green-700">FREE</strong> : `₹${shippingFee}`}</span>
+                <div className="flex justify-between text-zinc-600">
+                  <span className="flex items-center space-x-1">
+                    <Truck className="w-3 h-3 text-zinc-500" />
+                    <span>Shipping ({isMorbiOrder ? 'Morbi' : 'Outside Morbi'})</span>
+                  </span>
+                  <span className="font-mono font-bold text-zinc-900">
+                    ₹{shippingFee}
+                  </span>
                 </div>
-                <div className="flex justify-between text-sm font-extrabold text-gray-900 pt-2 border-t border-gray-200">
-                  <span>Total Amount:</span>
-                  <span className="text-blue-600 text-base font-black">₹{finalTotal.toLocaleString('en-IN')}</span>
+                <div className="flex justify-between pt-2 border-t border-zinc-200 text-sm font-black text-zinc-950">
+                  <span>Total Payable</span>
+                  <span className="font-mono">₹{finalTotal.toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
-              {/* CHECKOUT BUTTON */}
+              {/* Checkout Button */}
               <button
                 onClick={handleCheckoutClick}
-                className="w-full py-3.5 px-4 rounded-xl bg-[#FB641B] hover:bg-[#F4511E] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wide flex items-center justify-center space-x-2 shadow-md hover:shadow-lg transition-all"
+                className="w-full py-3.5 rounded-xl bg-zinc-950 hover:bg-black text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center space-x-2 shadow-lg transition-all"
               >
-                <span>Proceed to Checkout (₹{finalTotal.toLocaleString('en-IN')})</span>
+                <Zap className="w-4 h-4 text-emerald-400 fill-emerald-400" />
+                <span>Secure Checkout via UPI / Card</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center justify-center space-x-2 text-[10px] text-gray-400 pt-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-green-600" />
-                <span>100% Safe Payments • Dynamic UPI QR &amp; Razorpay</span>
+              {/* Trust row */}
+              <div className="flex items-center justify-center space-x-4 text-[10px] font-mono text-zinc-400 uppercase tracking-wider">
+                <span className="flex items-center space-x-1"><ShieldCheck className="w-3 h-3 text-emerald-500" /><span>100% Secure</span></span>
+                <span>•</span>
+                <span>UPI / Cards / Net Banking</span>
+                <span>•</span>
+                <span>Encrypted</span>
               </div>
-
             </div>
           )}
-
         </div>
       </div>
     </div>

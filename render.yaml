@@ -1,0 +1,49 @@
+# Render Blueprint for TEE AND TREND (Node.js Full-Stack + Managed PostgreSQL)
+services:
+  - type: web
+    name: tee-and-trend
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: rajsolanki3813@gmail.com
+      - key: OWNER_NOTIFICATION_PHONE
+        value: "9601570814"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tee-and-trend-db
+          property: connectionString
+      # Fill these in Render Dashboard -> Environment before taking live payments/SMS/emails:
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: FAST2SMS_API_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: OWNER_CALLMEBOT_APIKEY
+        sync: false
+      - key: WHATSAPP_CLOUD_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+
+databases:
+  - name: tee-and-trend-db
+    plan: free

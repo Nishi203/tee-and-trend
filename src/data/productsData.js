@@ -1,330 +1,593 @@
 export const initialProducts = [
   {
     id: "tt-01",
-    name: "CYBER DISTORTION OVERSIZED TEE",
-    tag: "DROP 04 GRAIL",
-    category: "Graphic Back-Print",
+    name: "TEE&TREND F1 Racing Grand Prix Oversized Tee",
+    tag: "SIGNATURE DROP",
+    category: "Oversized Tees",
     fit: "Oversized Fit",
     price: 950,
     originalPrice: 1999,
     discount: "52% OFF",
     rating: 4.9,
-    reviewsCount: 184,
+    reviewsCount: 64,
     sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Washed Carbon", hex: "#1c1c1c" },
-      { name: "Acid Bone", hex: "#e0dcd3" },
-      { name: "Electric Lime", hex: "#C6FF00" }
+      { name: "Sand Beige", hex: "#d8cbb8" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1000&q=80"
+      "/images/tee-f1-beige.jpeg"
     ],
-    gsm: "280 GSM French Terry",
-    description: "The Cyber Distortion tee features an oversized drop-shoulder silhouette built with high-density 280 GSM combed cotton. Featuring distorted metallic high-density screenprints on the back and minimal cyber branding on the chest.",
-    stock: 18,
+    gsm: "240 GSM Combed Cotton",
+    description: "Original TEE&TREND oversized drop-shoulder graphic t-shirt featuring high-density Formula 1 race car print and branded center chest typography. Built from 240 GSM 100% bio-washed compact cotton.",
+    stock: 30,
     isTrending: true,
     isNewDrop: true,
-    isBestSeller: true,
-    isLimitedEdition: false,
-    batchNumber: "04/500"
+    isBestSeller: true
   },
   {
     id: "tt-02",
-    name: "RAW CONCRETE ACID WASH HEAVYWEIGHT",
+    name: "TEE&TREND Tribal Flames Cobalt Oversized Tee",
     tag: "BESTSELLER",
-    category: "Acid Wash",
-    fit: "Boxy Cut",
-    price: 1899,
-    originalPrice: 2799,
-    discount: "32% OFF",
-    rating: 5.0,
-    reviewsCount: 245,
-    sizes: ["M", "L", "XL", "XXL"],
+    category: "Oversized Tees",
+    fit: "Oversized Fit",
+    price: 950,
+    originalPrice: 1999,
+    discount: "52% OFF",
+    rating: 4.8,
+    reviewsCount: 48,
+    sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Mineral Grey", hex: "#3b3b3b" },
-      { name: "Pitch Black", hex: "#0c0c0c" }
+      { name: "Sky Blue", hex: "#9ec2e6" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=1000&q=80"
+      "/images/tee-tribal-blue.jpeg"
     ],
-    gsm: "300 GSM Heavy French Terry",
-    description: "Individually hand-dipped acid stone wash creates a one-of-a-kind textured patina. Thick ribbed collar that won't sag, reinforced double-needle seams, and an ultra-relaxed boxy cut.",
-    stock: 9,
+    gsm: "240 GSM Combed Cotton",
+    description: "Statement TEE&TREND ice blue oversized tee with deep cobalt tribal flame graphics framing both sides. Drop-shoulder cut with reinforced collar.",
+    stock: 25,
     isTrending: true,
-    isNewDrop: false,
-    isBestSeller: true,
-    isLimitedEdition: true,
-    batchNumber: "VAULT-02"
+    isNewDrop: true,
+    isBestSeller: false
   },
   {
     id: "tt-03",
-    name: "TOKYO NOIR UNDERGROUND TEE",
-    tag: "LIMITED EDITION",
-    category: "Graphic Back-Print",
+    name: "TEE&TREND Venom Spider Back-Print Hoodie",
+    tag: "FAN FAVORITE",
+    category: "Hoodies",
     fit: "Oversized Fit",
-    price: 1799,
-    originalPrice: 2699,
-    discount: "33% OFF",
-    rating: 4.8,
-    reviewsCount: 122,
-    sizes: ["S", "M", "L", "XL"],
+    price: 1499,
+    originalPrice: 2799,
+    discount: "46% OFF",
+    rating: 5.0,
+    reviewsCount: 92,
+    sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Deep Obsidian", hex: "#121212" },
-      { name: "Electric Lime Tint", hex: "#C6FF00" }
+      { name: "White", hex: "#ffffff" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1503342394128-c104d54dba01?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80"
+      "/images/hoodie-spider-white.jpeg",
+      "/images/hoodie-white-lay.jpeg"
     ],
-    gsm: "260 GSM Ultra-Soft Cotton",
-    description: "Inspired by Shinjuku neon aesthetics after dark. High-density rubberized puff print lettering, elongated sleeves, and raw drop shoulders. Designed by Raj Solanki for the night prowler.",
-    stock: 14,
-    isTrending: false,
+    gsm: "340 GSM Heavy Fleece",
+    description: "Premium heavyweight white hoodie with bold black spider grunge back-print. Double-layered hood, brushed inner thermal fleece, and relaxed drop shoulders.",
+    stock: 20,
+    isTrending: true,
     isNewDrop: true,
-    isBestSeller: false,
-    isLimitedEdition: true,
-    batchNumber: "LTD-77"
+    isBestSeller: true
   },
   {
     id: "tt-04",
-    name: "CORE MONOGRAM MINIMALIST TEE",
-    tag: "STREET STAPLE",
-    category: "Heavyweight Basics",
-    fit: "Relaxed Fit",
-    price: 1399,
-    originalPrice: 1999,
-    discount: "30% OFF",
+    name: "TEE&TREND Boxy Heavyweight Hoodie - Pitch Black",
+    tag: "STAPLE",
+    category: "Hoodies",
+    fit: "Boxy Cut",
+    price: 1499,
+    originalPrice: 2699,
+    discount: "44% OFF",
     rating: 4.9,
-    reviewsCount: 310,
+    reviewsCount: 115,
     sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Bone White", hex: "#f3f0ea" },
-      { name: "Matte Black", hex: "#141414" },
-      { name: "Sage Olive", hex: "#4b5320" }
+      { name: "Pitch Black", hex: "#111111" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1000&q=80"
+      "/images/hoodie-black-front.jpeg",
+      "/images/hoodie-black-back.jpeg"
     ],
-    gsm: "250 GSM Combed Ring-Spun",
-    description: "The quintessential daily uniform. Micro-embossed TEE AND TREND monogram on the left chest with an ultra-clean silicone tab hem label. Clean lines, zero clutter, pure form.",
-    stock: 45,
+    gsm: "340 GSM Heavy Cotton Fleece",
+    description: "Essential solid black streetwear hoodie featuring a deep front kangaroo pocket, seamless double-fabric hood, and structured boxy cut.",
+    stock: 35,
     isTrending: true,
     isNewDrop: false,
-    isBestSeller: true,
-    isLimitedEdition: false,
-    batchNumber: "ESSENTIAL-01"
+    isBestSeller: true
   },
   {
     id: "tt-05",
-    name: "LIME VOLTAGE KINETIC OVERSIZED",
-    tag: "RUNWAY EXCLUSIVE",
-    category: "Oversized",
+    name: "TEE&TREND Drawstring Oversized Hoodie - Sand Beige",
+    tag: "NEW DROP",
+    category: "Hoodies",
     fit: "Oversized Fit",
-    price: 1999,
-    originalPrice: 2999,
-    discount: "33% OFF",
-    rating: 5.0,
-    reviewsCount: 96,
-    sizes: ["M", "L", "XL"],
+    price: 1499,
+    originalPrice: 2699,
+    discount: "44% OFF",
+    rating: 4.8,
+    reviewsCount: 76,
+    sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Voltage Lime / Black", hex: "#C6FF00" },
-      { name: "Monochrome Shadow", hex: "#1f1f1f" }
+      { name: "Sand Beige", hex: "#e4dacb" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=1000&q=80"
+      "/images/hoodie-beige-front.jpeg",
+      "/images/hoodie-beige-back.jpeg"
     ],
-    gsm: "290 GSM Heavy Compact Cotton",
-    description: "Signature electric lime accents contrast against midnight black canvas. Features tactical utility web tags on the sleeve and our core philosophy: WEAR YOUR VIBE.",
-    stock: 6,
-    isTrending: true,
+    gsm: "340 GSM Heavy Cotton Fleece",
+    description: "Minimalist oatmeal sand beige oversized hoodie with metal aglet drawstrings, roomy front pouch, and ultra-soft brushed fleece lining.",
+    stock: 28,
+    isTrending: false,
     isNewDrop: true,
-    isBestSeller: false,
-    isLimitedEdition: true,
-    batchNumber: "VIBE-VOLT"
+    isBestSeller: false
   },
   {
     id: "tt-06",
-    name: "ANARCHY VINTAGE SUN-FADED TEE",
-    tag: "ARCHIVE COLLECTION",
-    category: "Acid Wash",
+    name: "TEE&TREND Boxy Heavyweight Hoodie - Burgundy Maroon",
+    tag: "AUTUMN DROP",
+    category: "Hoodies",
     fit: "Boxy Cut",
-    price: 1749,
-    originalPrice: 2599,
-    discount: "33% OFF",
-    rating: 4.7,
-    reviewsCount: 168,
-    sizes: ["S", "M", "L", "XL"],
+    price: 1499,
+    originalPrice: 2699,
+    discount: "44% OFF",
+    rating: 4.9,
+    reviewsCount: 58,
+    sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Faded Charcoal", hex: "#2b2b2b" },
-      { name: "Desert Sand", hex: "#c2b280" }
+      { name: "Burgundy Maroon", hex: "#5b1522" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1000&q=80"
+      "/images/hoodie-maroon-front.jpeg",
+      "/images/hoodie-maroon-back.jpeg"
     ],
-    gsm: "270 GSM Pre-Shrunk Fabric",
-    description: "Sun-bleached effect achieved via artisanal ozone wash treatment. Subtle distressing along the collar and cuffs gives an authentic 90s skater archive feel without compromising durability.",
+    gsm: "340 GSM Heavy Cotton Fleece",
+    description: "Deep wine burgundy heavyweight fleece hoodie with seamless hood design and relaxed drop shoulders.",
     stock: 22,
     isTrending: false,
-    isNewDrop: true,
-    isBestSeller: false,
-    isLimitedEdition: false,
-    batchNumber: "ARCH-93"
+    isNewDrop: false,
+    isBestSeller: true
   },
   {
     id: "tt-07",
-    name: "GOTHIC SUB-LEVEL HEAVYWEIGHT",
-    tag: "FAN FAVORITE",
-    category: "Graphic Back-Print",
+    name: "TEE&TREND Clean Minimalist Hoodie - Pure White",
+    tag: "MINIMALIST",
+    category: "Hoodies",
     fit: "Oversized Fit",
-    price: 1849,
+    price: 1499,
     originalPrice: 2699,
-    discount: "31% OFF",
-    rating: 4.9,
-    reviewsCount: 204,
+    discount: "44% OFF",
+    rating: 4.8,
+    reviewsCount: 42,
     sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Abyss Black", hex: "#0a0a0a" },
-      { name: "Chalk", hex: "#f0efe9" }
+      { name: "Pure White", hex: "#ffffff" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=80"
+      "/images/hoodie-white-lay.jpeg"
     ],
-    gsm: "280 GSM Luxury Cotton",
-    description: "Intricate fractured gothic calligraphy cascading down the spine. Engineered with structured drape that maintains its silhouette throughout the day.",
-    stock: 12,
-    isTrending: true,
-    isNewDrop: false,
-    isBestSeller: true,
-    isLimitedEdition: false,
-    batchNumber: "SUB-09"
+    gsm: "340 GSM Heavy Cotton Fleece",
+    description: "Clean pure white fleece pullover hoodie with front kangaroo pocket and ribbed cuffs.",
+    stock: 18,
+    isTrending: false,
+    isNewDrop: true,
+    isBestSeller: false
   },
   {
     id: "tt-08",
-    name: "ZERO HORIZON TECHNICAL BOX TEE",
-    tag: "TECHWEAR DROP",
-    category: "Boxy Cut",
-    fit: "Boxy Cut",
-    price: 1949,
-    originalPrice: 2899,
-    discount: "33% OFF",
+    name: "TEE&TREND Insignia Crewneck Sweatshirt - Black",
+    tag: "BESTSELLER",
+    category: "Sweatshirts",
+    fit: "Relaxed Fit",
+    price: 1299,
+    originalPrice: 2299,
+    discount: "43% OFF",
     rating: 4.9,
-    reviewsCount: 88,
-    sizes: ["M", "L", "XL"],
+    reviewsCount: 84,
+    sizes: ["S", "M", "L", "XL", "XXL"],
     colors: [
-      { name: "Stealth Graphite", hex: "#22252a" },
-      { name: "Reflective Slate", hex: "#525966" }
+      { name: "Black", hex: "#111111" }
     ],
     images: [
-      "https://images.unsplash.com/photo-1503342394128-c104d54dba01?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1000&q=80",
-      "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=80"
+      "/images/sweatshirt-horse-black.jpeg"
     ],
-    gsm: "310 GSM Interlock Cotton",
-    description: "Our thickest knit yet. 310 GSM Interlock cotton with a bonded zip stash pocket on the left seam. Finished with rubberized matte black eyelets and reflective hem piping.",
-    stock: 5,
+    gsm: "320 GSM Fleece Pullover",
+    description: "Classic black crewneck fleece sweatshirt with high-definition white embroidered stallion crest on the left chest.",
+    stock: 25,
+    isTrending: true,
+    isNewDrop: false,
+    isBestSeller: true
+  },
+  {
+    id: "tt-09",
+    name: "TEE&TREND Insignia Crewneck Sweatshirt - Maroon",
+    tag: "CLASSIC",
+    category: "Sweatshirts",
+    fit: "Relaxed Fit",
+    price: 1299,
+    originalPrice: 2299,
+    discount: "43% OFF",
+    rating: 4.8,
+    reviewsCount: 52,
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Maroon", hex: "#5b1522" }
+    ],
+    images: [
+      "/images/sweatshirt-horse-maroon.jpeg"
+    ],
+    gsm: "320 GSM Fleece Pullover",
+    description: "Rich burgundy maroon fleece crewneck sweatshirt with embroidered white crest and ribbed collar.",
+    stock: 20,
     isTrending: false,
     isNewDrop: true,
-    isBestSeller: false,
-    isLimitedEdition: true,
-    batchNumber: "TECH-BOX"
+    isBestSeller: false
+  },
+  {
+    id: "tt-10",
+    name: "TEE&TREND Insignia Crewneck Sweatshirt - Navy Blue",
+    tag: "TOP RATED",
+    category: "Sweatshirts",
+    fit: "Relaxed Fit",
+    price: 1299,
+    originalPrice: 2299,
+    discount: "43% OFF",
+    rating: 4.9,
+    reviewsCount: 67,
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Navy Blue", hex: "#152238" }
+    ],
+    images: [
+      "/images/sweatshirt-horse-navy.jpeg"
+    ],
+    gsm: "320 GSM Fleece Pullover",
+    description: "Timeless navy blue crewneck fleece pullover with embroidered white chest emblem. Soft brushed fleece lining.",
+    stock: 30,
+    isTrending: true,
+    isNewDrop: false,
+    isBestSeller: true
+  },
+  {
+    id: "tt-11",
+    name: "TEE&TREND Insignia Crewneck Sweatshirt - Forest Green",
+    tag: "NEW DROP",
+    category: "Sweatshirts",
+    fit: "Relaxed Fit",
+    price: 1299,
+    originalPrice: 2299,
+    discount: "43% OFF",
+    rating: 4.8,
+    reviewsCount: 39,
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Forest Green", hex: "#1e3d2f" }
+    ],
+    images: [
+      "/images/sweatshirt-horse-green.jpeg"
+    ],
+    gsm: "320 GSM Fleece Pullover",
+    description: "Deep forest green crewneck sweatshirt featuring white stallion chest embroidery. Thermal warmth and durable ribs.",
+    stock: 22,
+    isTrending: false,
+    isNewDrop: true,
+    isBestSeller: false
+  },
+  {
+    id: "tt-12",
+    name: "TEE&TREND Insignia Crewneck Sweatshirt - Sand Cream",
+    tag: "MINIMALIST",
+    category: "Sweatshirts",
+    fit: "Relaxed Fit",
+    price: 1299,
+    originalPrice: 2299,
+    discount: "43% OFF",
+    rating: 4.9,
+    reviewsCount: 45,
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Sand Cream", hex: "#e7dec8" }
+    ],
+    images: [
+      "/images/sweatshirt-horse-beige.jpeg"
+    ],
+    gsm: "320 GSM Fleece Pullover",
+    description: "Neutral cream sand fleece sweatshirt accented with black embroidered crest. Soft, premium comfort.",
+    stock: 24,
+    isTrending: true,
+    isNewDrop: true,
+    isBestSeller: false
+  },
+  {
+    id: "tt-13",
+    name: "TEE&TREND Classic Solid Polo - White",
+    tag: "ESSENTIAL",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 899,
+    originalPrice: 1599,
+    discount: "44% OFF",
+    rating: 4.8,
+    reviewsCount: 60,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "White", hex: "#ffffff" }
+    ],
+    images: [
+      "/images/polo-solid-white.jpeg"
+    ],
+    gsm: "220 GSM Cotton Pique",
+    description: "Pure white solid polo t-shirt with classic ribbed collar and two-button placket. Breathable pique knit.",
+    stock: 40,
+    isTrending: false,
+    isNewDrop: false,
+    isBestSeller: true
+  },
+  {
+    id: "tt-14",
+    name: "TEE&TREND Classic Solid Polo - Forest Green",
+    tag: "SUMMER",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 899,
+    originalPrice: 1599,
+    discount: "44% OFF",
+    rating: 4.7,
+    reviewsCount: 48,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Forest Green", hex: "#1e3d2f" }
+    ],
+    images: [
+      "/images/polo-solid-green.jpeg"
+    ],
+    gsm: "220 GSM Cotton Pique",
+    description: "Sophisticated dark green cotton pique polo with tailored sleeve cuffs and mother-of-pearl buttons.",
+    stock: 35,
+    isTrending: false,
+    isNewDrop: false,
+    isBestSeller: false
+  },
+  {
+    id: "tt-15",
+    name: "TEE&TREND Classic Solid Polo - Navy Blue",
+    tag: "BESTSELLER",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 899,
+    originalPrice: 1599,
+    discount: "44% OFF",
+    rating: 4.9,
+    reviewsCount: 75,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Navy Blue", hex: "#152238" }
+    ],
+    images: [
+      "/images/polo-solid-navy.jpeg"
+    ],
+    gsm: "220 GSM Cotton Pique",
+    description: "Deep navy blue pique polo crafted from 100% combed cotton with non-curling collar.",
+    stock: 50,
+    isTrending: true,
+    isNewDrop: false,
+    isBestSeller: true
+  },
+  {
+    id: "tt-16",
+    name: "TEE&TREND Classic Solid Polo - Burgundy Maroon",
+    tag: "ESSENTIAL",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 899,
+    originalPrice: 1599,
+    discount: "44% OFF",
+    rating: 4.8,
+    reviewsCount: 44,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Burgundy Maroon", hex: "#5b1522" }
+    ],
+    images: [
+      "/images/polo-solid-maroon.jpeg"
+    ],
+    gsm: "220 GSM Cotton Pique",
+    description: "Rich burgundy maroon pique cotton polo. Pre-shrunk fabric with reinforced side slits.",
+    stock: 30,
+    isTrending: false,
+    isNewDrop: false,
+    isBestSeller: false
+  },
+  {
+    id: "tt-17",
+    name: "TEE&TREND Classic Solid Polo - Pitch Black",
+    tag: "BESTSELLER",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 899,
+    originalPrice: 1599,
+    discount: "44% OFF",
+    rating: 4.9,
+    reviewsCount: 90,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Pitch Black", hex: "#111111" }
+    ],
+    images: [
+      "/images/polo-solid-black.jpeg"
+    ],
+    gsm: "220 GSM Cotton Pique",
+    description: "Deep pitch black pique polo t-shirt. The staple essential for smart-casual wear.",
+    stock: 45,
+    isTrending: true,
+    isNewDrop: false,
+    isBestSeller: true
+  },
+  {
+    id: "tt-18",
+    name: "TEE&TREND Embroidered Insignia Polo - Navy Blue",
+    tag: "INSIGNIA",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 999,
+    originalPrice: 1799,
+    discount: "44% OFF",
+    rating: 4.9,
+    reviewsCount: 88,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Navy / Red", hex: "#152238" }
+    ],
+    images: [
+      "/images/polo-horse-navy.jpeg"
+    ],
+    gsm: "230 GSM Pique Cotton",
+    description: "Navy blue pique polo with vibrant red embroidered stallion chest crest.",
+    stock: 30,
+    isTrending: true,
+    isNewDrop: true,
+    isBestSeller: true
+  },
+  {
+    id: "tt-19",
+    name: "TEE&TREND Embroidered Insignia Polo - Pure White",
+    tag: "INSIGNIA",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 999,
+    originalPrice: 1799,
+    discount: "44% OFF",
+    rating: 4.9,
+    reviewsCount: 65,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "White / Red", hex: "#ffffff" }
+    ],
+    images: [
+      "/images/polo-horse-white.jpeg"
+    ],
+    gsm: "230 GSM Pique Cotton",
+    description: "Crisp white pique polo accented with bold red embroidered stallion crest on the chest.",
+    stock: 25,
+    isTrending: false,
+    isNewDrop: true,
+    isBestSeller: false
+  },
+  {
+    id: "tt-20",
+    name: "TEE&TREND Embroidered Insignia Polo - Forest Green",
+    tag: "INSIGNIA",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 999,
+    originalPrice: 1799,
+    discount: "44% OFF",
+    rating: 4.8,
+    reviewsCount: 40,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Forest Green / Black", hex: "#1e3d2f" }
+    ],
+    images: [
+      "/images/polo-horse-green.jpeg"
+    ],
+    gsm: "230 GSM Pique Cotton",
+    description: "Forest green polo with black embroidered stallion emblem. 100% combed cotton.",
+    stock: 20,
+    isTrending: false,
+    isNewDrop: false,
+    isBestSeller: false
+  },
+  {
+    id: "tt-21",
+    name: "TEE&TREND Embroidered Insignia Polo - Burgundy Maroon",
+    tag: "INSIGNIA",
+    category: "Polo T-Shirts",
+    fit: "Regular Fit",
+    price: 999,
+    originalPrice: 1799,
+    discount: "44% OFF",
+    rating: 4.8,
+    reviewsCount: 38,
+    sizes: ["M", "L", "XL", "XXL"],
+    colors: [
+      { name: "Burgundy / Black", hex: "#5b1522" }
+    ],
+    images: [
+      "/images/polo-horse-maroon.jpeg"
+    ],
+    gsm: "230 GSM Pique Cotton",
+    description: "Rich wine burgundy polo t-shirt with black stallion embroidery.",
+    stock: 25,
+    isTrending: false,
+    isNewDrop: true,
+    isBestSeller: false
   }
 ];
 
 export const initialCategories = [
-  { id: "all", name: "All Silhouettes", count: 8 },
-  { id: "Oversized", name: "Oversized Tees", count: 3, image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80" },
-  { id: "Acid Wash", name: "Acid Wash & Vintage", count: 2, image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=600&q=80" },
-  { id: "Graphic Back-Print", name: "Graphic Back-Prints", count: 3, image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=600&q=80" },
-  { id: "Boxy Cut", name: "Boxy Cuts", count: 2, image: "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?auto=format&fit=crop&w=600&q=80" },
-  { id: "Heavyweight Basics", name: "Heavyweight Basics", count: 1, image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80" }
+  { id: 'all', name: 'All Products', count: 21 },
+  { id: 'Oversized Tees', name: 'Oversized Tees', count: 2 },
+  { id: 'Polo T-Shirts', name: 'Polo T-Shirts', count: 9 },
+  { id: 'Sweatshirts', name: 'Sweatshirts', count: 5 },
+  { id: 'Hoodies', name: 'Heavyweight Hoodies', count: 5 }
+];
+
+export const availableImageLibrary = [
+  { label: 'TEE&TREND F1 Racing Graphic (Beige)', path: '/images/tee-f1-beige.jpeg' },
+  { label: 'TEE&TREND Tribal Flames Graphic (Ice Blue)', path: '/images/tee-tribal-blue.jpeg' },
+  { label: 'Spider Graphic Back-Print (White)', path: '/images/hoodie-spider-white.jpeg' },
+  { label: 'White Hoodie Flat Lay', path: '/images/hoodie-white-lay.jpeg' },
+  { label: 'Black Boxy Hoodie Front', path: '/images/hoodie-black-front.jpeg' },
+  { label: 'Black Boxy Hoodie Back', path: '/images/hoodie-black-back.jpeg' },
+  { label: 'Sand Beige Drawstring Hoodie Front', path: '/images/hoodie-beige-front.jpeg' },
+  { label: 'Sand Beige Drawstring Hoodie Back', path: '/images/hoodie-beige-back.jpeg' },
+  { label: 'Burgundy Maroon Hoodie Front', path: '/images/hoodie-maroon-front.jpeg' },
+  { label: 'Burgundy Maroon Hoodie Back', path: '/images/hoodie-maroon-back.jpeg' },
+  { label: 'Black Insignia Sweatshirt', path: '/images/sweatshirt-horse-black.jpeg' },
+  { label: 'Maroon Insignia Sweatshirt', path: '/images/sweatshirt-horse-maroon.jpeg' },
+  { label: 'Navy Blue Insignia Sweatshirt', path: '/images/sweatshirt-horse-navy.jpeg' },
+  { label: 'Forest Green Insignia Sweatshirt', path: '/images/sweatshirt-horse-green.jpeg' },
+  { label: 'Sand Cream Insignia Sweatshirt', path: '/images/sweatshirt-horse-beige.jpeg' },
+  { label: 'Solid White Polo', path: '/images/polo-solid-white.jpeg' },
+  { label: 'Solid Green Polo', path: '/images/polo-solid-green.jpeg' },
+  { label: 'Solid Maroon Polo', path: '/images/polo-solid-maroon.jpeg' },
+  { label: 'Solid Navy Polo', path: '/images/polo-solid-navy.jpeg' },
+  { label: 'Solid Black Polo', path: '/images/polo-solid-black.jpeg' },
+  { label: 'Insignia White Polo (Red Crest)', path: '/images/polo-horse-white.jpeg' },
+  { label: 'Insignia Navy Polo (Red Crest)', path: '/images/polo-horse-navy.jpeg' },
+  { label: 'Insignia Green Polo (Black Crest)', path: '/images/polo-horse-green.jpeg' },
+  { label: 'Insignia Maroon Polo (Black Crest)', path: '/images/polo-horse-maroon.jpeg' }
 ];
 
 export const editorialCollections = [
   {
-    id: "col-1",
-    title: "CYBER DISTORTION 04",
-    season: "FALL / WINTER 2026",
-    tagline: "High-density metallic prints meeting oversized streetwear aesthetics.",
-    image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80",
-    itemCount: "6 Pieces",
-    color: "#C6FF00"
+    id: "col-01",
+    title: "SIGNATURE GRAPHIC CAPSULE",
+    season: "DROP 01",
+    itemCount: "2 PIECES",
+    tagline: "High-density screenprints and Formula 1 aesthetics built on 240 GSM combed cotton.",
+    image: "/images/tee-f1-beige.jpeg"
   },
   {
-    id: "col-2",
-    title: "RAW CONCRETE MONOLITH",
-    season: "LIMITED ARCHIVE",
-    tagline: "Artisanal stone wash patinas with structured 300 GSM French Terry.",
-    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80",
-    itemCount: "4 Pieces",
-    color: "#A1A1A1"
+    id: "col-02",
+    title: "HEAVYWEIGHT FLEECE HOODIES",
+    season: "WINTER COLLECTION",
+    itemCount: "5 PIECES",
+    tagline: "340 GSM heavy French Terry and fleece hoodies with boxy cuts and statement back prints.",
+    image: "/images/hoodie-spider-white.jpeg"
   },
   {
-    id: "col-3",
-    title: "TOKYO AFTER HOURS",
-    season: "MIDNIGHT DROP",
-    tagline: "Gothic typography, high-voltage accents, and nocturnal street rebellion.",
-    image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
-    itemCount: "5 Pieces",
-    color: "#C6FF00"
-  }
-];
-
-export const customerReviews = [
-  {
-    id: "rev-1",
-    author: "Kabir Mehta",
-    city: "Mumbai, Bandra West",
-    rating: 5,
-    title: "Best oversized fit in India hands down",
-    review: "The 280 GSM weight is unreal. It doesn't stick to the body in humid weather and holds the boxy streetwear shape perfectly even after 15 washes. Raj Solanki and the team killed it.",
-    product: "Raw Concrete Acid Wash Heavyweight",
-    verified: true,
-    date: "2 days ago"
-  },
-  {
-    id: "rev-2",
-    author: "Aarav Patel",
-    city: "Ahmedabad, SG Highway",
-    rating: 5,
-    title: "Zara & Represent quality at 1/3rd the price",
-    review: "Was skeptical at first, but the cyber distortion back print is heavy rubberized puff print that feels international. Arrived in 2 days via Express delivery.",
-    product: "Cyber Distortion Oversized Tee",
-    verified: true,
-    date: "5 days ago"
-  },
-  {
-    id: "rev-3",
-    author: "Rohan Sharma",
-    city: "New Delhi, Hauz Khas",
-    rating: 5,
-    title: "Collar doesn't bacon or roll over",
-    review: "Most brands have thin collars that ruin the streetwear aesthetic after one wash. TEE AND TREND engineered a tight 1.25 inch ribbed collar that stays pristine.",
-    product: "Core Monogram Minimalist Tee",
-    verified: true,
-    date: "1 week ago"
-  },
-  {
-    id: "rev-4",
-    author: "Diya Deshmukh",
-    city: "Bengaluru, Indiranagar",
-    rating: 5,
-    title: "Streetwear aesthetic that turns heads",
-    review: "The subtle electric lime branding against deep black is gorgeous. Perfect oversized drape for pairing with cargo pants and chunky sneakers.",
-    product: "Lime Voltage Kinetic Oversized",
-    verified: true,
-    date: "1 week ago"
+    id: "col-03",
+    title: "EMBROIDERED INSIGNIA SERIES",
+    season: "PREMIUM ESSENTIALS",
+    itemCount: "14 PIECES",
+    tagline: "Stallion crest embroidery on classic pique polos and thermal crewneck pullovers.",
+    image: "/images/sweatshirt-horse-black.jpeg"
   }
 ];

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { Heart, Star, ShoppingCart, Zap, Check, ShieldCheck } from 'lucide-react';
+import { Heart, Star, ShoppingBag, Zap, Check, Eye, Sparkles } from 'lucide-react';
 
 export const ProductCard = ({ product }) => {
   const { 
@@ -10,8 +10,9 @@ export const ProductCard = ({ product }) => {
     navigateTo,
     setIsCheckoutOpen,
     customerUser,
-    setIsGoogleLoginModalOpen,
-    requireCustomerGoogleAuth
+    requireCustomerGoogleAuth,
+    setQuickViewProduct,
+    openCustomiseModal
   } = useStore();
 
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || 'L');
@@ -29,6 +30,15 @@ export const ProductCard = ({ product }) => {
     toggleWishlist(product.id);
   };
 
+  const handleQuickView = (e) => {
+    e.stopPropagation();
+    if (setQuickViewProduct) {
+      setQuickViewProduct(product);
+    } else {
+      navigateTo('product-detail', product);
+    }
+  };
+
   const handleAddToCart = (e) => {
     e.stopPropagation();
     addToCart(product, selectedSize, product.colors?.[0]?.name, 1);
@@ -40,7 +50,7 @@ export const ProductCard = ({ product }) => {
     e.stopPropagation();
     addToCart(product, selectedSize, product.colors?.[0]?.name, 1);
     
-    // Check if customer is logged into Google
+    // Check if customer is logged in
     if (!customerUser) {
       requireCustomerGoogleAuth(() => {
         setIsCheckoutOpen(true);
@@ -51,126 +61,154 @@ export const ProductCard = ({ product }) => {
     setIsCheckoutOpen(true);
   };
 
+  const primaryImage = product.images?.[0] || '/images/tee-f1-beige.jpeg';
+  const secondaryImage = product.images?.[1] || primaryImage;
+
   return (
     <div 
-      className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group cursor-pointer"
+      className="bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:border-zinc-400 hover:shadow-xl transition-all duration-300 flex flex-col group cursor-pointer"
       onClick={handleCardClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* PRODUCT IMAGE CONTAINER */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100">
+      {/* 1. PRODUCT IMAGE CONTAINER (Aspect Ratio 3:4) */}
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-zinc-100">
         
         {/* Main Photo */}
         <img
-          src={product.images[0]}
+          src={primaryImage}
           alt={product.name}
           className={`h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-105 ${
-            isHovered && product.images[1] ? 'opacity-0' : 'opacity-100'
+            isHovered && product.images?.length > 1 ? 'opacity-0' : 'opacity-100'
           }`}
+          onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
           loading="lazy"
         />
 
-        {/* Secondary Angle on Hover */}
-        {product.images[1] && (
+        {/* Secondary Angle / Back-Print on Hover */}
+        {product.images?.length > 1 && (
           <img
-            src={product.images[1]}
+            src={secondaryImage}
             alt={`${product.name} alternate angle`}
             className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-105 ${
               isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
+            onError={(e) => { e.target.src = primaryImage; }}
             loading="lazy"
           />
         )}
 
-        {/* Top Badges */}
-        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-10">
-          <div className="flex flex-col gap-1 items-start">
+        {/* Top Badges Overlay */}
+        <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-10 pointer-events-none">
+          <div className="flex flex-col gap-1 items-start pointer-events-auto">
             {product.discount && (
-              <span className="px-2 py-0.5 rounded-md bg-green-600 text-white font-extrabold text-[10px] tracking-wide shadow-sm">
+              <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-mono font-bold text-[10px] tracking-wider shadow-sm">
                 {product.discount}
               </span>
             )}
             {product.isBestSeller && (
-              <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white font-bold text-[9px] uppercase tracking-wider shadow-sm">
-                Bestseller
+              <span className="px-2 py-0.5 rounded-md bg-zinc-950 text-white font-bold text-[9px] uppercase tracking-widest shadow-sm border border-zinc-800">
+                BESTSELLER
+              </span>
+            )}
+            {product.isNewDrop && !product.isBestSeller && (
+              <span className="px-2 py-0.5 rounded-md bg-zinc-950 text-emerald-400 font-mono font-bold text-[9px] uppercase tracking-widest shadow-sm border border-zinc-800">
+                NEW DROP
               </span>
             )}
           </div>
 
-          <button
-            onClick={handleWishlist}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm ${
-              isFavorited
-                ? 'bg-red-50 text-red-500 border border-red-200'
-                : 'bg-white/90 hover:bg-white text-gray-400 hover:text-red-500'
-            }`}
-            aria-label="Save to Wishlist"
-          >
-            <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-          </button>
+          <div className="flex items-center space-x-1.5 pointer-events-auto">
+            {/* Quick View Eye Button */}
+            <button
+              onClick={handleQuickView}
+              className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-zinc-700 hover:text-black flex items-center justify-center transition-all shadow-sm opacity-0 group-hover:opacity-100"
+              title="Quick View"
+              aria-label="Quick View"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+
+            {/* Wishlist Heart */}
+            <button
+              onClick={handleWishlist}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm ${
+                isFavorited
+                  ? 'bg-red-50 text-red-500 border border-red-200'
+                  : 'bg-white/90 hover:bg-white text-zinc-500 hover:text-red-500'
+              }`}
+              aria-label="Save to Wishlist"
+            >
+              <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+            </button>
+          </div>
         </div>
 
-        {/* Assured / GSM tag in bottom corner of image */}
-        <div className="absolute bottom-2 left-2 z-10 flex items-center space-x-1">
-          <span className="px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-sm text-white text-[10px] font-medium">
-            {product.gsm?.split(' ')[0] || '240'} GSM
+        {/* Fabric & Silhouette Tag */}
+        <div className="absolute bottom-3 left-3 z-10 flex items-center space-x-1 pointer-events-none">
+          <span className="px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-md text-white font-mono text-[10px] font-semibold tracking-wider">
+            {product.gsm ? product.gsm.split(' ')[0] + ' ' + product.gsm.split(' ')[1] : '240 GSM'}
           </span>
-          <span className="px-1.5 py-0.5 rounded bg-blue-600/90 backdrop-blur-sm text-white text-[10px] font-bold">
-            ✦ Plus Assured
+          <span className="px-1.5 py-0.5 rounded-md bg-white/90 backdrop-blur-md text-zinc-900 font-mono text-[9px] font-bold uppercase tracking-wider">
+            {product.fit || 'Oversized Fit'}
           </span>
         </div>
 
       </div>
 
-      {/* DETAILS CONTENT */}
-      <div className="p-3.5 flex flex-col flex-grow justify-between bg-white">
+      {/* 2. PRODUCT DETAILS & ACTIONS */}
+      <div className="p-4 flex flex-col flex-grow justify-between bg-white space-y-3">
         
         <div>
-          {/* Brand header */}
-          <div className="flex items-center justify-between text-gray-500 text-[11px] font-bold uppercase tracking-wider mb-1">
-            <span>TEE AND TREND</span>
-            
-            {/* Flipkart-style Green Rating Badge */}
-            <div className="flex items-center space-x-1 bg-green-700 text-white px-1.5 py-0.5 rounded text-[10px] font-bold">
-              <span>{product.rating || '4.8'}</span>
-              <Star className="w-2.5 h-2.5 fill-white text-white" />
-            </div>
+          {/* Category & Verified Garment Tag */}
+          <div className="flex items-center justify-between text-zinc-500 text-[11px] font-mono uppercase tracking-wider mb-1.5">
+            <span className="font-semibold text-zinc-600 truncate">{product.category}</span>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex-shrink-0">
+              {product.gsm ? product.gsm.split(' ')[0] + ' ' + product.gsm.split(' ')[1] : '240 GSM'}
+            </span>
           </div>
 
-          {/* Product Title */}
-          <h3 className="text-xs sm:text-sm font-semibold text-gray-900 group-hover:text-blue-600 line-clamp-2 leading-snug mb-2 transition-colors">
+          {/* Product Title - Fixed 40px Height for Strict Alignment */}
+          <h3 className="font-bold text-sm text-zinc-950 group-hover:text-zinc-700 transition-colors line-clamp-2 leading-snug h-10">
             {product.name}
           </h3>
 
-          {/* Price & Discount Row (Flipkart / Amazon Style) */}
-          <div className="flex items-baseline space-x-2 mb-2.5">
-            <span className="text-base sm:text-lg font-black text-gray-900">
-              ₹{product.price}
+          {/* Pricing Row - Fixed 28px Height for Strict Alignment */}
+          <div className="mt-2 flex items-baseline space-x-2 h-7">
+            <span className="text-lg font-black text-zinc-950 font-mono">
+              ₹{Number(product.price).toLocaleString('en-IN')}
             </span>
-            {product.originalPrice && (
-              <span className="text-xs text-gray-400 line-through">
-                ₹{product.originalPrice}
+            {product.originalPrice && product.originalPrice > product.price && (
+              <span className="text-xs text-zinc-400 line-through font-mono">
+                ₹{Number(product.originalPrice).toLocaleString('en-IN')}
               </span>
             )}
             {product.discount && (
-              <span className="text-xs font-bold text-green-600">
-                ({product.discount})
+              <span className="text-[11px] font-bold text-emerald-600 font-mono">
+                {product.discount}
               </span>
             )}
           </div>
+        </div>
 
-          {/* Sizes Chips */}
-          <div className="flex items-center space-x-1 mb-3" onClick={(e) => e.stopPropagation()}>
-            <span className="text-[10px] text-gray-400 font-semibold mr-1">Size:</span>
-            {product.sizes?.slice(0, 5).map((sz) => (
+        {/* Quick Size Selection Bar */}
+        <div className="pt-2 border-t border-zinc-100">
+          <div className="flex items-center justify-between mb-1.5 text-[10px] text-zinc-400 font-mono uppercase">
+            <span>Select Size:</span>
+            <span className="text-zinc-700 font-bold font-mono">{selectedSize}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(product.sizes || ['S', 'M', 'L', 'XL', 'XXL']).map((sz) => (
               <button
                 key={sz}
-                onClick={() => setSelectedSize(sz)}
-                className={`w-6 h-6 rounded text-[10px] font-bold transition-all border ${
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedSize(sz);
+                }}
+                className={`flex-1 py-1 text-[11px] font-mono font-bold rounded-lg border transition-all ${
                   selectedSize === sz
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-blue-400'
+                    ? 'bg-zinc-950 text-white border-zinc-950 shadow-xs'
+                    : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200'
                 }`}
               >
                 {sz}
@@ -179,45 +217,48 @@ export const ProductCard = ({ product }) => {
           </div>
         </div>
 
-        {/* Free Delivery & Assured notice */}
-        <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-500 mb-2.5">
-          <span className="text-green-700 font-semibold">Free Delivery</span>
-          <span>7-Day Size Exchange</span>
-        </div>
-
         {/* Action Buttons: Add to Bag & Buy Now */}
-        <div className="grid grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
+        <div className="grid grid-cols-2 gap-2 pt-1">
           <button
             onClick={handleAddToCart}
-            className={`py-2 px-2 rounded-lg font-bold text-xs flex items-center justify-center space-x-1 border transition-all ${
+            className={`py-2 px-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center space-x-1.5 transition-all border ${
               addedAnim
-                ? 'bg-green-50 border-green-500 text-green-700'
-                : 'bg-white border-gray-300 hover:border-blue-600 text-gray-800 hover:text-blue-600'
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border-zinc-200'
             }`}
-            title="Add to Shopping Cart"
           >
             {addedAnim ? (
               <>
-                <Check className="w-3.5 h-3.5 text-green-600" />
-                <span>Added</span>
+                <Check className="w-3.5 h-3.5" />
+                <span>Added!</span>
               </>
             ) : (
               <>
-                <ShoppingCart className="w-3.5 h-3.5" />
-                <span>Add to Cart</span>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Add Bag</span>
               </>
             )}
           </button>
 
           <button
             onClick={handleBuyNow}
-            className="py-2 px-2 rounded-lg font-bold text-xs bg-[#FB641B] hover:bg-[#F4511E] text-white shadow-sm hover:shadow transition-all flex items-center justify-center space-x-1"
-            title="Direct Purchase"
+            className="py-2 px-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center space-x-1 transition-all shadow-xs"
           >
-            <Zap className="w-3.5 h-3.5 fill-white" />
+            <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400" />
             <span>Buy Now</span>
           </button>
         </div>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            openCustomiseModal(product);
+          }}
+          className="w-full py-1.5 px-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center space-x-1.5 transition-all"
+        >
+          <Sparkles className="w-3 h-3 text-emerald-600" />
+          <span>Customise This Drop</span>
+        </button>
 
       </div>
     </div>

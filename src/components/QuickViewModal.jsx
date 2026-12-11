@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { X, Heart, ShoppingCart, ShieldCheck, Truck, RefreshCw, Star, Zap } from 'lucide-react';
+import { X, Heart, ShoppingBag, Star, Sparkles } from 'lucide-react';
 
 export const QuickViewModal = () => {
   const { 
@@ -10,15 +10,25 @@ export const QuickViewModal = () => {
     toggleWishlist, 
     isInWishlist,
     setIsSizeGuideOpen,
+    openCustomiseModal,
     navigateTo 
   } = useStore();
 
-  if (!quickViewProduct) return null;
-
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState(quickViewProduct.sizes?.[0] || 'L');
-  const [selectedColor, setSelectedColor] = useState(quickViewProduct.colors?.[0]?.name || 'Standard');
+  const [selectedSize, setSelectedSize] = useState('L');
+  const [selectedColor, setSelectedColor] = useState('Standard');
   const [quantity, setQuantity] = useState(1);
+
+  React.useEffect(() => {
+    if (quickViewProduct) {
+      setActiveImageIndex(0);
+      setSelectedSize(quickViewProduct.sizes?.[0] || 'L');
+      setSelectedColor(quickViewProduct.colors?.[0]?.name || 'Standard');
+      setQuantity(1);
+    }
+  }, [quickViewProduct]);
+
+  if (!quickViewProduct) return null;
 
   const isFavorited = isInWishlist(quickViewProduct.id);
 
@@ -33,105 +43,114 @@ export const QuickViewModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm animate-fadeIn"
+      onClick={() => setQuickViewProduct(null)}
+    >
       <div 
-        className="relative w-full max-w-4xl rounded-2xl overflow-hidden shadow-2xl border border-gray-200 bg-white text-gray-900 transition-all"
+        className="relative w-full max-w-3xl rounded-2xl overflow-hidden shadow-2xl border border-zinc-200 bg-white text-zinc-900 transition-all"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           onClick={() => setQuickViewProduct(null)}
-          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/80 hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors shadow-sm"
+          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition-colors shadow-sm border border-zinc-200"
+          aria-label="Close"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-2">
           
-          {/* IMAGE PREVIEWS */}
-          <div className="p-6 flex flex-col justify-between bg-gray-50 border-r border-gray-200">
-            <div className="aspect-[3/4] rounded-xl overflow-hidden bg-white mb-3 border border-gray-200 shadow-inner">
+          {/* IMAGE COLUMN */}
+          <div className="bg-zinc-50 border-r border-zinc-100 p-5 flex flex-col gap-3">
+            <div className="aspect-[3/4] rounded-xl overflow-hidden bg-white border border-zinc-100">
               <img
-                src={quickViewProduct.images[activeImageIndex] || quickViewProduct.images[0]}
+                src={quickViewProduct.images?.[activeImageIndex] || quickViewProduct.images?.[0] || '/images/tee-f1-beige.jpeg'}
                 alt={quickViewProduct.name}
                 className="w-full h-full object-cover object-center"
+                onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
               />
             </div>
 
             {/* Thumbnails */}
-            <div className="flex space-x-2 overflow-x-auto">
-              {quickViewProduct.images.map((img, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
-                  className={`w-14 h-16 rounded-lg overflow-hidden border-2 transition-all flex-shrink-0 ${
-                    activeImageIndex === idx ? 'border-blue-600 shadow-sm' : 'border-gray-200'
-                  }`}
-                >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
+            {quickViewProduct.images?.length > 1 && (
+              <div className="flex space-x-2 overflow-x-auto">
+                {quickViewProduct.images.map((img, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => setActiveImageIndex(idx)}
+                    className={`w-14 h-16 rounded-lg overflow-hidden border-2 transition-all flex-shrink-0 ${
+                      activeImageIndex === idx ? 'border-zinc-900' : 'border-zinc-200 hover:border-zinc-400'
+                    }`}
+                  >
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* DETAILS */}
-          <div className="p-6 sm:p-8 flex flex-col justify-between space-y-5">
+          {/* DETAILS COLUMN */}
+          <div className="p-6 sm:p-7 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
+              
+              {/* Brand + Name */}
               <div>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">
-                  TEE AND TREND • STREETWEAR
+                <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-widest block mb-1.5">
+                  TEE AND TREND · STREETWEAR
                 </span>
-                <h3 className="font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
+                <h3 className="font-display font-black text-xl sm:text-2xl text-zinc-950 leading-tight uppercase tracking-tight">
                   {quickViewProduct.name}
                 </h3>
-                <div className="flex items-center space-x-2 mt-1">
-                  <span className="px-1.5 py-0.5 rounded bg-green-700 text-white font-bold text-[10px] flex items-center space-x-1">
+                <div className="flex items-center gap-2 mt-2">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px] flex items-center gap-1">
                     <span>{quickViewProduct.rating || '4.9'}</span>
                     <Star className="w-2.5 h-2.5 fill-white text-white" />
                   </span>
-                  <span className="text-xs text-gray-400 font-medium">
-                    {quickViewProduct.gsm} • {quickViewProduct.fit}
+                  <span className="text-xs text-zinc-400 font-mono">
+                    {quickViewProduct.gsm} · {quickViewProduct.fit}
                   </span>
                 </div>
               </div>
 
               {/* Price */}
-              <div className="flex items-baseline space-x-2">
-                <span className="text-2xl font-black text-gray-900">
-                  ₹{quickViewProduct.price}
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono font-black text-2xl text-zinc-950">
+                  ₹{quickViewProduct.price?.toLocaleString('en-IN')}
                 </span>
                 {quickViewProduct.originalPrice && (
-                  <span className="text-xs text-gray-400 line-through">
-                    ₹{quickViewProduct.originalPrice}
+                  <span className="font-mono text-xs text-zinc-400 line-through">
+                    ₹{quickViewProduct.originalPrice?.toLocaleString('en-IN')}
                   </span>
                 )}
                 {quickViewProduct.discount && (
-                  <span className="text-xs font-bold text-green-600">
-                    ({quickViewProduct.discount})
+                  <span className="text-xs font-bold text-emerald-600 font-mono">
+                    {quickViewProduct.discount}
                   </span>
                 )}
               </div>
 
               {/* Sizes */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-gray-700 uppercase">Size</span>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-mono font-bold text-zinc-700 uppercase tracking-widest">Size</span>
                   <button
                     onClick={() => setIsSizeGuideOpen(true)}
-                    className="text-xs text-blue-600 hover:underline font-semibold"
+                    className="text-xs text-zinc-500 hover:text-zinc-900 font-sans font-semibold underline transition-colors"
                   >
                     Size Guide
                   </button>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {quickViewProduct.sizes?.map((sz) => (
                     <button
                       key={sz}
                       onClick={() => setSelectedSize(sz)}
-                      className={`h-9 px-3 rounded-lg text-xs font-bold transition-all border ${
+                      className={`h-9 px-3 rounded-lg text-xs font-mono font-bold transition-all border ${
                         selectedSize === sz
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                          : 'bg-white text-gray-700 border-gray-300 hover:border-blue-400'
+                          ? 'bg-zinc-950 text-white border-zinc-950'
+                          : 'bg-white text-zinc-700 border-zinc-300 hover:border-zinc-700'
                       }`}
                     >
                       {sz}
@@ -140,40 +159,54 @@ export const QuickViewModal = () => {
                 </div>
               </div>
 
-              <p className="text-xs text-gray-500 leading-relaxed line-clamp-3">
+              {/* Description */}
+              <p className="text-xs text-zinc-500 leading-relaxed line-clamp-3 font-sans">
                 {quickViewProduct.description}
               </p>
             </div>
 
             {/* Actions */}
-            <div className="space-y-2 pt-2 border-t border-gray-100">
-              <div className="flex space-x-2">
+            <div className="space-y-2.5 pt-2 border-t border-zinc-100">
+              <div className="flex gap-2">
                 <button
                   onClick={handleAdd}
-                  className="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center space-x-2"
+                  className="flex-1 py-3 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-sans font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2 uppercase tracking-wider"
                 >
-                  <ShoppingCart className="w-4 h-4" />
-                  <span>Add To Cart</span>
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Add to Bag</span>
                 </button>
                 <button
                   onClick={() => toggleWishlist(quickViewProduct.id)}
                   className={`p-3 rounded-xl border transition-all ${
                     isFavorited
                       ? 'border-red-200 bg-red-50 text-red-500'
-                      : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                      : 'border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:border-zinc-400'
                   }`}
-                  title="Wishlist"
+                  title="Save to Wishlist"
                 >
                   <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500' : ''}`} />
                 </button>
               </div>
 
-              <button
-                onClick={handleGoToDetails}
-                className="w-full text-center py-2 text-xs font-bold text-blue-600 hover:underline"
-              >
-                View Full Product Specifications &amp; Reviews →
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const target = quickViewProduct;
+                    setQuickViewProduct(null);
+                    openCustomiseModal(target);
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-sans font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Customise</span>
+                </button>
+                <button
+                  onClick={handleGoToDetails}
+                  className="flex-1 text-center py-2.5 px-3 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-sans font-bold text-zinc-600 hover:text-zinc-900 transition-colors"
+                >
+                  Full Specs →
+                </button>
+              </div>
             </div>
 
           </div>

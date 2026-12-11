@@ -1,22 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { 
   ArrowRight, 
-  Flame, 
-  Clock, 
   ShieldCheck, 
   Star, 
-  Zap, 
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-  Truck,
-  RotateCcw,
-  CreditCard,
-  Tag,
-  CheckCircle2,
-  SlidersHorizontal
+  Sparkles, 
+  ChevronLeft, 
+  ChevronRight, 
+  Truck, 
+  RotateCcw, 
+  CreditCard, 
+  Layers, 
+  CheckCircle2, 
+  Flame,
+  Zap,
+  SlidersHorizontal,
+  Compass,
+  Award
 } from 'lucide-react';
 
 export const Home = () => {
@@ -24,71 +25,84 @@ export const Home = () => {
     products, 
     navigateTo, 
     setSelectedCategory, 
-    showToast 
+    showToast,
+    customerUser,
+    requireCustomerGoogleAuth,
+    setIsCheckoutOpen,
+    addToCart
   } = useStore();
 
-  const [activeBanner, setActiveBanner] = useState(0);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [selectedHomeTab, setSelectedHomeTab] = useState('all');
   const [newsletterEmail, setNewsletterEmail] = useState('');
 
-  // Live Deals Countdown Timer (Hours : Minutes : Seconds)
-  const [timer, setTimer] = useState({ hours: 4, minutes: 38, seconds: 45 });
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTimer(prev => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: 59, seconds: 59 };
-        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        return { hours: 12, minutes: 0, seconds: 0 };
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Commercial Flipkart / Myntra Banner Slider
-  const promoBanners = [
+  // 4 Flagship Hero Pieces with Authentic Editorial Imagery & Copy
+  const heroSlides = [
     {
-      badge: "THE BIG STREETWEAR FESTIVAL",
-      badgeColor: "bg-red-600 text-white",
-      title: "OVERSIZED STREET DROPS",
-      discount: "FLAT 40% - 60% OFF",
-      subtitle: "100% Super-Combed Cotton • 240+ GSM Heavyweight • Starting from ₹950",
-      cta: "Shop The Sale",
-      category: "Oversized",
-      image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80",
-      bgGradient: "from-blue-900 via-indigo-900 to-slate-900"
+      badge: "DROP 01 // OVERSIZED GRAPHIC",
+      title: "FORMULA 1 GRAND PRIX RACING TEE",
+      subtitle: "240 GSM BIO-WASHED COMBED COTTON",
+      price: "₹950",
+      originalPrice: "₹1,999",
+      category: "Oversized Tees",
+      description: "Drop shoulder architectural boxy cut with high-density screen print and reinforced non-sagging ribbed collar. Pre-shrunk bio-wash fabric that keeps its shape wash after wash.",
+      image: "/images/tee-f1-beige.jpeg",
+      secondaryImage: "/images/tee-tribal-blue.jpeg",
+      fitBadge: "Boxy Drop-Shoulder",
+      gsmBadge: "240 GSM",
+      cta: "Shop Graphic Tees"
     },
     {
-      badge: "DYNAMIC AMOUNT-LOCKED UPI",
-      badgeColor: "bg-green-600 text-white",
-      title: "INSTANT ₹100 CASH DISCOUNT",
-      discount: "SCAN & PAY WITH ZERO EXTRA FEES",
-      subtitle: "Pre-filled exact price on GPay, PhonePe & Paytm • Free Express Delivery",
-      cta: "Claim Discount",
-      category: "all",
-      image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80",
-      bgGradient: "from-emerald-900 via-teal-900 to-slate-900"
+      badge: "WINTER FLEECE ATELIER",
+      title: "VENOM SPIDER HEAVYWEIGHT HOODIE",
+      subtitle: "340+ GSM THERMAL BRUSHED FLEECE",
+      price: "₹1,499",
+      originalPrice: "₹2,999",
+      category: "Hoodies",
+      description: "Ultra-heavyweight 340+ GSM brushed interior fleece with spider web back print, double-lined kangaroo hood, and heavy thermal wrist ribbing for winter streetwear presence.",
+      image: "/images/hoodie-spider-white.jpeg",
+      secondaryImage: "/images/hoodie-black-front.jpeg",
+      fitBadge: "Heavyweight Boxy",
+      gsmBadge: "340+ GSM",
+      cta: "Shop Hoodies"
     },
     {
-      badge: "LIMITED VAULT RELEASE",
-      badgeColor: "bg-amber-500 text-gray-900 font-extrabold",
-      title: "ACID WASH & VINTAGE PATINA",
-      discount: "HEAVY FRENCH TERRY 280 GSM",
-      subtitle: "Individually hand-distressed drop-shoulder silhouettes by Raj Solanki",
-      cta: "Explore Acid Wash",
-      category: "Acid Wash",
-      image: "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?auto=format&fit=crop&w=1200&q=80",
-      bgGradient: "from-purple-900 via-violet-950 to-slate-900"
+      badge: "CREST INSIGNIA SERIES",
+      title: "STALLION EMBROIDERED PIQUE POLO",
+      subtitle: "260 GSM STRUCTURED PIQUE KNIT",
+      price: "₹899",
+      originalPrice: "₹1,899",
+      category: "Polo T-Shirts",
+      description: "Elevated streetwear polo crafted from 260 GSM heavy pique cotton. Features high-density embroidered stallion chest insignia and structured contrast knit collar.",
+      image: "/images/polo-horse-navy.jpeg",
+      secondaryImage: "/images/polo-solid-green.jpeg",
+      fitBadge: "Structured Tailored",
+      gsmBadge: "260 GSM",
+      cta: "Shop Polos"
+    },
+    {
+      badge: "FRENCH TERRY CREWNECK",
+      title: "SIGNATURE STALLION SWEATSHIRT",
+      subtitle: "320 GSM LUXURY FRENCH TERRY",
+      price: "₹1,299",
+      originalPrice: "₹2,499",
+      category: "Sweatshirts",
+      description: "Custom French terry pullover with dropped shoulder seam, high-density embroidered insignia, and 2x2 heavy ribbed cuffs. The essential Indian autumn-winter layer.",
+      image: "/images/sweatshirt-horse-black.jpeg",
+      secondaryImage: "/images/sweatshirt-horse-beige.jpeg",
+      fitBadge: "Oversized Pullover",
+      gsmBadge: "320 GSM",
+      cta: "Shop Sweatshirts"
     }
   ];
 
-  // Auto slide promo banners every 5 seconds
+  // Auto-advance banner every 6 seconds
   useEffect(() => {
-    const bannerTimer = setInterval(() => {
-      setActiveBanner(prev => (prev + 1) % promoBanners.length);
-    }, 5000);
-    return () => clearInterval(bannerTimer);
-  }, [promoBanners.length]);
+    const timer = setInterval(() => {
+      setActiveSlide(prev => (prev + 1) % heroSlides.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -98,529 +112,653 @@ export const Home = () => {
     }
   };
 
-  // Circular / Pill Categories for top strip
-  const quickCategories = [
-    { name: "⚡ Super Deals", cat: "all", img: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=150&q=80" },
-    { name: "👕 Oversized", cat: "Oversized", img: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=150&q=80" },
-    { name: "🎨 Back Prints", cat: "Graphic Back-Print", img: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=150&q=80" },
-    { name: "🌪 Acid Wash", cat: "Acid Wash", img: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=150&q=80" },
-    { name: "👑 240+ GSM", cat: "Heavyweight Basics", img: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=150&q=80" },
-    { name: "🏷 Under ₹999", cat: "under-999", img: "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?auto=format&fit=crop&w=150&q=80" },
-    { name: "🔥 Bestsellers", cat: "all", img: "https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=150&q=80" },
+  // 4 Core Silhouette Categories from summary.pdf
+  const silhouetteCategories = [
+    {
+      name: "Oversized Tees",
+      cat: "Oversized Tees",
+      gsm: "240 GSM",
+      fit: "Drop-Shoulder Boxy",
+      desc: "Bio-washed 100% compact cotton with high-density graphics",
+      price: "From ₹950",
+      image: "/images/tee-f1-beige.jpeg"
+    },
+    {
+      name: "Heavy Hoodies",
+      cat: "Hoodies",
+      gsm: "340+ GSM",
+      fit: "Thermal Fleece Boxy",
+      desc: "Lined kangaroo pocket hoodies with grunge & minimal graphics",
+      price: "From ₹1,499",
+      image: "/images/hoodie-spider-white.jpeg"
+    },
+    {
+      name: "Polo T-Shirts",
+      cat: "Polo T-Shirts",
+      gsm: "260 GSM",
+      fit: "Structured Pique",
+      desc: "Heavyweight pique knit with high-density stallion embroidery",
+      price: "From ₹899",
+      image: "/images/polo-horse-navy.jpeg"
+    },
+    {
+      name: "Sweatshirts",
+      cat: "Sweatshirts",
+      gsm: "320 GSM",
+      fit: "French Terry Crew",
+      desc: "Architectural crewnecks with ribbed collar, hem, and cuffs",
+      price: "From ₹1,299",
+      image: "/images/sweatshirt-horse-black.jpeg"
+    }
   ];
 
-  const dealsProducts = products.slice(0, 4);
-  const trendingProducts = products.filter(p => p.isTrending);
-  const bestSellers = products.filter(p => p.isBestSeller);
+  // Filter products for the homepage interactive tab
+  const displayedProducts = useMemo(() => {
+    if (selectedHomeTab === 'all') {
+      return products.slice(0, 8);
+    }
+    return products.filter(p => p.category === selectedHomeTab).slice(0, 8);
+  }, [products, selectedHomeTab]);
+
+  const activeHero = heroSlides[activeSlide];
 
   return (
-    <div className="space-y-6 sm:space-y-8 pb-16 bg-[#F1F2F4]">
+    <div className="bg-white text-zinc-900 selection:bg-zinc-900 selection:text-white pb-20">
       
-      {/* 1. FLIPKART STYLE CATEGORY CIRCULAR THUMBNAILS STRIP */}
-      <section className="bg-white border-b border-gray-200 py-3 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between overflow-x-auto scrollbar-none gap-4 sm:gap-8 py-1">
-            {quickCategories.map((item, idx) => (
-              <button
-                key={idx}
-                onClick={() => {
-                  setSelectedCategory(item.cat);
-                  navigateTo('shop');
-                }}
-                className="flex flex-col items-center flex-shrink-0 group focus:outline-none"
-              >
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden p-0.5 border-2 border-gray-200 group-hover:border-blue-600 transition-all shadow-xs group-hover:scale-105 bg-gray-50">
-                  <img
-                    src={item.img}
-                    alt={item.name}
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                </div>
-                <span className="mt-1.5 text-[11px] sm:text-xs font-semibold text-gray-700 group-hover:text-blue-600 transition-colors whitespace-nowrap">
-                  {item.name}
+      {/* =========================================================================
+          1. EDITORIAL HERO SHOWCASE (BALANCED TWO-COLUMN / FULL-WIDTH LUXURY)
+          ========================================================================= */}
+      <section className="border-b border-zinc-200/80 bg-zinc-50/50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            
+            {/* LEFT COLUMN: BRAND MANIFESTO & ACTION */}
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+              
+              {/* Brand Status Pill */}
+              <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white border border-zinc-200 shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest uppercase text-zinc-800">
+                  TEE &amp; TREND // ATELIER RAJ SOLANKI • AHMEDABAD
                 </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+              </div>
 
-      {/* 2. PROMOTIONAL CAROUSEL BANNER (Flipkart / Myntra Style) */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="relative rounded-2xl overflow-hidden shadow-md">
-          {promoBanners.map((slide, index) => {
-            const isActive = index === activeBanner;
-            return (
-              <div
-                key={index}
-                className={`transition-opacity duration-700 ${
-                  isActive ? 'block opacity-100' : 'hidden opacity-0'
-                }`}
-              >
-                <div className={`relative min-h-[320px] sm:min-h-[400px] flex items-center bg-gradient-to-r ${slide.bgGradient} text-white p-6 sm:p-12 overflow-hidden`}>
-                  
-                  {/* Background overlay image with mask */}
+              {/* High-Impact Headline */}
+              <div className="space-y-2">
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black uppercase tracking-tight text-zinc-950 font-display leading-[0.95]">
+                  WEAR YOUR <span className="text-zinc-900 underline decoration-emerald-500 decoration-wavy decoration-2 underline-offset-8">VIBE.</span>
+                </h1>
+                <p className="text-sm sm:text-base font-mono font-bold tracking-wider text-emerald-600 uppercase">
+                  ORIGINAL 240+ GSM HEAVYWEIGHT STREETWEAR
+                </p>
+              </div>
+
+              {/* Brand Narrative */}
+              <p className="text-zinc-600 text-sm sm:text-base leading-relaxed max-w-xl font-sans">
+                Engineered in Ahmedabad by Raj Solanki. We reject paper-thin fast fashion. Every garment is constructed from 100% bio-washed compact combed cotton with custom boxy drop-shoulder cuts that hold their architectural shape.
+              </p>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  onClick={() => {
+                    setSelectedCategory('all');
+                    navigateTo('shop');
+                  }}
+                  className="py-3.5 px-7 rounded-xl bg-zinc-950 hover:bg-black text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-md flex items-center space-x-2.5 group"
+                >
+                  <span>Shop Signature Drops</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </button>
+
+                <button
+                  onClick={() => navigateTo('collections')}
+                  className="py-3.5 px-6 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 hover:border-zinc-400 font-bold text-xs sm:text-sm uppercase tracking-wider transition-all"
+                >
+                  View Lookbook
+                </button>
+              </div>
+
+              {/* Mini Garment Specs Strip */}
+              <div className="pt-4 border-t border-zinc-200/80 grid grid-cols-3 gap-3 max-w-lg text-[11px] font-mono text-zinc-600">
+                <div className="flex items-center space-x-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                  <span>240–380 GSM Cotton</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                  <span>Non-Sag Ribbed Neck</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                  <span>Pre-Shrunk Bio-Wash</span>
+                </div>
+              </div>
+
+            </div>
+
+            {/* RIGHT COLUMN: INTERACTIVE EDITORIAL SHOWCASE CARD */}
+            <div className="lg:col-span-5">
+              <div className="relative rounded-3xl overflow-hidden border border-zinc-300/80 bg-zinc-950 text-white shadow-2xl transition-all">
+                
+                {/* Photo Container */}
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-zinc-900">
                   <img
-                    src={slide.image}
-                    alt={slide.title}
-                    className="absolute right-0 top-0 bottom-0 w-full sm:w-2/3 h-full object-cover object-center opacity-35 sm:opacity-45 mix-blend-overlay"
+                    src={activeHero.image}
+                    alt={activeHero.title}
+                    className="w-full h-full object-cover object-center filter brightness-[0.9] hover:scale-105 transition-transform duration-700 ease-out"
                   />
                   
-                  <div className="relative z-10 max-w-xl space-y-3 sm:space-y-4">
-                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${slide.badgeColor}`}>
-                      {slide.badge}
+                  {/* Subtle Gradient Shade */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent"></div>
+
+                  {/* Top Badges */}
+                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10 pointer-events-none">
+                    <span className="px-3 py-1 rounded-full bg-zinc-900/90 text-emerald-400 font-mono text-[10px] font-bold tracking-widest uppercase border border-zinc-700 backdrop-blur-md">
+                      {activeHero.badge}
                     </span>
+                    <span className="px-2.5 py-1 rounded-full bg-white/95 text-zinc-950 font-mono text-xs font-black shadow-md">
+                      {activeHero.price}
+                    </span>
+                  </div>
 
-                    <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
-                      {slide.title}
-                    </h1>
-
-                    <div className="text-xl sm:text-3xl font-extrabold text-amber-300">
-                      {slide.discount}
+                  {/* Bottom Content Overlay */}
+                  <div className="absolute bottom-4 left-4 right-4 z-10 space-y-2">
+                    <div className="flex items-center space-x-2 text-[10px] font-mono text-zinc-300">
+                      <span className="bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700">{activeHero.gsmBadge}</span>
+                      <span className="bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700">{activeHero.fitBadge}</span>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-gray-200 line-clamp-2">
-                      {slide.subtitle}
+                    <h3 className="text-lg sm:text-xl font-black uppercase tracking-tight text-white font-display line-clamp-1">
+                      {activeHero.title}
+                    </h3>
+                    <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed">
+                      {activeHero.description}
                     </p>
 
-                    <div className="pt-2 flex items-center space-x-3">
+                    <div className="pt-2 flex items-center justify-between">
                       <button
                         onClick={() => {
-                          setSelectedCategory(slide.category);
+                          setSelectedCategory(activeHero.category);
                           navigateTo('shop');
                         }}
-                        className="py-3 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-lg hover:shadow-xl transition-all flex items-center space-x-2"
+                        className="py-2 px-4 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs uppercase tracking-wider transition-all flex items-center space-x-1.5 shadow-sm"
                       >
-                        <span>{slide.cta}</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <span>{activeHero.cta}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
 
-                      <button
-                        onClick={() => {
-                          setSelectedCategory('under-999');
-                          navigateTo('shop');
-                        }}
-                        className="py-3 px-5 rounded-xl bg-white/15 hover:bg-white/25 text-white backdrop-blur-md font-bold text-xs sm:text-sm border border-white/20 transition-all"
-                      >
-                        Drops from ₹950
-                      </button>
+                      {/* Navigation Dots & Arrows */}
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => setActiveSlide(prev => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                          className="w-8 h-8 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-white flex items-center justify-center transition-colors"
+                          aria-label="Previous Hero Piece"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setActiveSlide(prev => (prev + 1) % heroSlides.length)}
+                          className="w-8 h-8 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-white flex items-center justify-center transition-colors"
+                          aria-label="Next Hero Piece"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
                 </div>
+
+                {/* Thumbnail Selectors Strip */}
+                <div className="grid grid-cols-4 border-t border-zinc-800/90 bg-zinc-950 p-2 gap-2">
+                  {heroSlides.map((slide, sIdx) => {
+                    const isActive = sIdx === activeSlide;
+                    return (
+                      <button
+                        key={sIdx}
+                        onClick={() => setActiveSlide(sIdx)}
+                        className={`p-1.5 rounded-xl text-left transition-all border ${
+                          isActive 
+                            ? 'bg-zinc-900 border-emerald-500 text-white' 
+                            : 'bg-transparent border-transparent hover:bg-zinc-900/50 text-zinc-400'
+                        }`}
+                      >
+                        <div className="text-[9px] font-mono font-bold uppercase truncate">{slide.category}</div>
+                        <div className="text-[10px] font-black text-emerald-400 font-mono">{slide.price}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
               </div>
-            );
-          })}
+            </div>
 
-          {/* Carousel Arrows */}
-          <button
-            onClick={() => setActiveBanner(prev => (prev - 1 + promoBanners.length) % promoBanners.length)}
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-gray-800 shadow-md flex items-center justify-center transition-all z-20"
-            aria-label="Previous Slide"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          <button
-            onClick={() => setActiveBanner(prev => (prev + 1) % promoBanners.length)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-gray-800 shadow-md flex items-center justify-center transition-all z-20"
-            aria-label="Next Slide"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-
-          {/* Dot Indicators */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2 z-20">
-            {promoBanners.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setActiveBanner(i)}
-                className={`h-2 rounded-full transition-all ${
-                  activeBanner === i ? 'w-6 bg-white' : 'w-2 bg-white/50'
-                }`}
-                aria-label={`Slide ${i + 1}`}
-              />
-            ))}
           </div>
-
         </div>
       </section>
 
-      {/* 3. ASSURANCE & TRUST STRIP (Flipkart / Amazon 4 Pillars) */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-              <CreditCard className="w-5 h-5" />
+      {/* =========================================================================
+          2. THE 4 CORE SILHOUETTES (BROWSE BY SILHOUETTE — summary.pdf)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-zinc-200 gap-3">
+          <div>
+            <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-emerald-600 mb-1">
+              ENGINEERED SILHOUETTES
             </div>
-            <div>
-              <div className="text-xs sm:text-sm font-bold text-gray-900 leading-tight">100% Prepaid Safe</div>
-              <div className="text-[11px] text-gray-500">Dynamic UPI QR &amp; Razorpay</div>
-            </div>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-zinc-950 font-display">
+              BROWSE BY SILHOUETTE
+            </h2>
           </div>
-
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center flex-shrink-0">
-              <Truck className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs sm:text-sm font-bold text-gray-900 leading-tight">Free Express Shipping</div>
-              <div className="text-[11px] text-gray-500">On all orders above ₹999</div>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-              <RotateCcw className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs sm:text-sm font-bold text-gray-900 leading-tight">7-Day Replacement</div>
-              <div className="text-[11px] text-gray-500">Hassle-free size exchange</div>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs sm:text-sm font-bold text-gray-900 leading-tight">100% Original Brand</div>
-              <div className="text-[11px] text-gray-500">Founder: Raj Solanki</div>
-            </div>
-          </div>
-
+          <button
+            onClick={() => {
+              setSelectedCategory('all');
+              navigateTo('shop');
+            }}
+            className="text-xs font-bold uppercase tracking-wider text-zinc-700 hover:text-black flex items-center space-x-1.5 group"
+          >
+            <span>View All 24 Pieces</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+          </button>
         </div>
-      </section>
 
-      {/* 4. FLIPKART STYLE "DEAL OF THE DAY" WITH TICKING CLOCK */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6">
-          
-          {/* Header Row with Timer & View All */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4 mb-5">
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-lg bg-red-600 text-white flex items-center justify-center shadow-sm">
-                <Flame className="w-5 h-5 fill-white" />
-              </div>
-              <div>
-                <h2 className="text-lg sm:text-xl font-black text-gray-900 leading-tight">
-                  DEALS OF THE DAY
-                </h2>
-                <div className="flex items-center space-x-2 text-xs text-gray-500">
-                  <span>Flash Discounts Ending in:</span>
-                  <div className="flex items-center space-x-1 font-mono font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100">
-                    <Clock className="w-3.5 h-3.5 mr-0.5" />
-                    <span>{String(timer.hours).padStart(2, '0')}h : {String(timer.minutes).padStart(2, '0')}m : {String(timer.seconds).padStart(2, '0')}s</span>
-                  </div>
+        {/* 4 Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          {silhouetteCategories.map((item, idx) => (
+            <div
+              key={idx}
+              onClick={() => {
+                setSelectedCategory(item.cat);
+                navigateTo('shop');
+              }}
+              className="group cursor-pointer rounded-2xl border border-zinc-200 overflow-hidden bg-white hover:border-zinc-400 hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+            >
+              {/* Image Preview Container */}
+              <div className="relative aspect-[3/4] overflow-hidden bg-zinc-100">
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                />
+                
+                {/* GSM Badge */}
+                <div className="absolute top-3 left-3 z-10">
+                  <span className="px-2.5 py-1 rounded-md bg-zinc-950 text-white font-mono font-bold text-[10px] tracking-wider shadow-sm border border-zinc-800">
+                    {item.gsm}
+                  </span>
+                </div>
+
+                {/* Starting Price Pill */}
+                <div className="absolute bottom-3 right-3 z-10">
+                  <span className="px-2.5 py-1 rounded-md bg-white/95 backdrop-blur-md text-zinc-950 font-mono font-black text-xs shadow-sm">
+                    {item.price}
+                  </span>
                 </div>
               </div>
+
+              {/* Card Meta Content */}
+              <div className="p-4 space-y-1 bg-white border-t border-zinc-100">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-base text-zinc-950 group-hover:text-emerald-600 transition-colors">
+                    {item.name}
+                  </h3>
+                  <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-950 group-hover:translate-x-1 transition-all" />
+                </div>
+                <div className="text-[11px] font-mono text-zinc-500 font-semibold">{item.fit}</div>
+                <p className="text-xs text-zinc-500 line-clamp-1 pt-0.5">
+                  {item.desc}
+                </p>
+              </div>
+
+            </div>
+          ))}
+        </div>
+
+      </section>
+
+      {/* =========================================================================
+          3. UNIFIED ARCHITECTURAL STANDARDS STRIP (4 TRUST PILLARS)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="rounded-3xl border border-zinc-200 bg-zinc-50/70 p-6 sm:p-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            
+            <div className="flex items-start space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-zinc-900 text-white flex items-center justify-center flex-shrink-0 font-mono font-bold text-xs shadow-sm">
+                240+
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-zinc-950">Heavy Combed Cotton</h4>
+                <p className="text-xs text-zinc-500 leading-relaxed mt-0.5">
+                  Bio-washed 240 to 380 GSM fabric with dense weight that hangs naturally.
+                </p>
+              </div>
             </div>
 
-            <button
-              onClick={() => {
-                setSelectedCategory('all');
-                navigateTo('shop');
-              }}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all"
-            >
-              View All Deals
-            </button>
-          </div>
+            <div className="flex items-start space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-zinc-900 text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-zinc-950">Drop Shoulder Fit</h4>
+                <p className="text-xs text-zinc-500 leading-relaxed mt-0.5">
+                  Engineered boxy streetwear drape with zero-sag double-stitched ribbing.
+                </p>
+              </div>
+            </div>
 
-          {/* 4 Column Product Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-            {dealsProducts.map((prod) => (
-              <ProductCard key={prod.id} product={prod} />
-            ))}
-          </div>
+            <div className="flex items-start space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-zinc-900 text-amber-400 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-zinc-950">Instant UPI &amp; Razorpay</h4>
+                <p className="text-xs text-zinc-500 leading-relaxed mt-0.5">
+                  Pay directly via GPay, PhonePe, Paytm or Cards with live receipt confirmation.
+                </p>
+              </div>
+            </div>
 
+            <div className="flex items-start space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-zinc-900 text-cyan-400 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <Truck className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-zinc-950">Ahmedabad Atelier Dispatch</h4>
+                <p className="text-xs text-zinc-500 leading-relaxed mt-0.5">
+                  Shipped within 24 hours directly from our atelier. Free on orders above ₹999.
+                </p>
+              </div>
+            </div>
+
+          </div>
         </div>
       </section>
 
-      {/* 5. MYNTRA STYLE CATEGORY SHOWCASE TILES */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="text-center max-w-xl mx-auto mb-6">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-            Handcrafted Street Silhouettes
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900">
-            EXPLORE BY CATEGORY
-          </h2>
-          <p className="text-xs text-gray-500">
-            Heavyweight combed cotton, drop shoulder cuts, and artisanal washes.
-          </p>
+      {/* =========================================================================
+          4. SIGNATURE STREET DROPS (INTERACTIVE REAL-TIME IN-PLACE CATALOG)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        
+        {/* Header & Interactive Category Pill Tabs */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-4 border-b border-zinc-200 gap-4">
+          <div>
+            <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-emerald-600 mb-1">
+              ORIGINAL CATALOG // ATELIER DROP 01
+            </div>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-zinc-950 font-display">
+              SIGNATURE STREETWEAR DROPS
+            </h2>
+          </div>
+
+          {/* Real-time Category Switcher */}
+          <div className="flex items-center overflow-x-auto scrollbar-none gap-1.5 py-1">
+            {[
+              { id: 'all', label: 'All Drops' },
+              { id: 'Oversized Tees', label: 'Oversized Tees' },
+              { id: 'Hoodies', label: 'Hoodies' },
+              { id: 'Polo T-Shirts', label: 'Polos' },
+              { id: 'Sweatshirts', label: 'Sweatshirts' }
+            ].map((tab) => {
+              const isActive = selectedHomeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setSelectedHomeTab(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                    isActive
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Product Cards Responsive Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          {displayedProducts.map((prod) => (
+            <ProductCard key={prod.id} product={prod} />
+          ))}
+        </div>
+
+        {/* View All Button */}
+        <div className="pt-10 text-center">
+          <button
+            onClick={() => {
+              setSelectedCategory(selectedHomeTab === 'all' ? 'all' : selectedHomeTab);
+              navigateTo('shop');
+            }}
+            className="py-3.5 px-8 rounded-xl bg-zinc-950 hover:bg-black text-white font-bold text-xs uppercase tracking-widest transition-all shadow-md inline-flex items-center space-x-2 group"
+          >
+            <span>Explore Complete 24-Piece Atelier Collection</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </button>
+        </div>
+
+      </section>
+
+      {/* =========================================================================
+          5. THE ATELIER BENCHMARK & FOUNDER VISION (RAJ SOLANKI)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="rounded-3xl border border-zinc-800 bg-zinc-950 text-white p-8 sm:p-12 lg:p-14 shadow-2xl relative overflow-hidden">
           
-          {/* Card 1: Oversized */}
-          <div 
-            onClick={() => {
-              setSelectedCategory('Oversized');
-              navigateTo('shop');
-            }}
-            className="group relative h-80 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all cursor-pointer"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80"
-              alt="Oversized Tees"
-              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-5 text-white">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
-                Starting ₹950
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative z-10">
+            
+            {/* Left Column: Founder Manifesto */}
+            <div className="lg:col-span-7 space-y-4">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">
+                ATELIER PHILOSOPHY // RAJ SOLANKI
               </span>
-              <h3 className="text-lg font-bold">Oversized Drop-Shoulder</h3>
-              <p className="text-xs text-gray-300">Relaxed boxy cut for everyday street culture.</p>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight font-display leading-tight">
+                WE BUILD GARMENTS THAT OUTLAST FAST FASHION.
+              </h2>
+              <blockquote className="text-zinc-300 text-sm sm:text-base italic leading-relaxed border-l-2 border-emerald-500 pl-4 py-1">
+                &ldquo;Indian streetwear has suffered too long from paper-thin 160 GSM fabrics and cheap prints that peel after two washes. At TEE AND TREND, our mission is simple: provide dense 240+ GSM bio-washed cotton, architectural boxy fits, and honest pricing. Wear your vibe with pride.&rdquo;
+              </blockquote>
+              <div className="pt-2 text-xs font-mono text-zinc-400">
+                <strong className="text-white block font-bold">Raj Solanki</strong>
+                <span>Founder &amp; Creative Director • Ahmedabad, Gujarat</span>
+              </div>
             </div>
-          </div>
 
-          {/* Card 2: Graphic Back-Prints */}
-          <div 
-            onClick={() => {
-              setSelectedCategory('Graphic Back-Print');
-              navigateTo('shop');
-            }}
-            className="group relative h-80 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all cursor-pointer"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=600&q=80"
-              alt="Graphic Back Prints"
-              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-5 text-white">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                High-Density Puff Print
-              </span>
-              <h3 className="text-lg font-bold">Graphic Back-Prints</h3>
-              <p className="text-xs text-gray-300">Statement artwork engineered to turn heads.</p>
-            </div>
-          </div>
+            {/* Right Column: Craftsmanship Checklist Cards */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3.5 text-xs font-mono">
+              
+              <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
+                <div className="text-emerald-400 font-bold text-sm">240–380 GSM</div>
+                <div className="font-bold text-white uppercase text-[11px]">Substantial Weight</div>
+                <p className="text-zinc-400 text-[10px] leading-relaxed">
+                  Bio-washed compact yarn with dense drape.
+                </p>
+              </div>
 
-          {/* Card 3: Acid Wash */}
-          <div 
-            onClick={() => {
-              setSelectedCategory('Acid Wash');
-              navigateTo('shop');
-            }}
-            className="group relative h-80 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all cursor-pointer"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=600&q=80"
-              alt="Acid Wash Vault"
-              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-5 text-white">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-green-400">
-                Artisanal Patina
-              </span>
-              <h3 className="text-lg font-bold">Acid Wash Series</h3>
-              <p className="text-xs text-gray-300">Individually hand-treated vintage wash finishes.</p>
-            </div>
-          </div>
+              <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
+                <div className="text-emerald-400 font-bold text-sm">ZERO SAG</div>
+                <div className="font-bold text-white uppercase text-[11px]">Reinforced Neck</div>
+                <p className="text-zinc-400 text-[10px] leading-relaxed">
+                  1x1 ribbed collar ribbing with twin-needle stitch.
+                </p>
+              </div>
 
-          {/* Card 4: Heavyweight Basics */}
-          <div 
-            onClick={() => {
-              setSelectedCategory('Heavyweight Basics');
-              navigateTo('shop');
-            }}
-            className="group relative h-80 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all cursor-pointer"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80"
-              alt="280+ GSM Heavyweight"
-              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-5 text-white">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400">
-                280+ GSM Terry
-              </span>
-              <h3 className="text-lg font-bold">Heavyweight Vault</h3>
-              <p className="text-xs text-gray-300">Substantial luxury drape that never loses shape.</p>
+              <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
+                <div className="text-emerald-400 font-bold text-sm">HIGH DENSITY</div>
+                <div className="font-bold text-white uppercase text-[11px]">Screen Artwork</div>
+                <p className="text-zinc-400 text-[10px] leading-relaxed">
+                  Formula 1 and tribal graphics that never crack.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
+                <div className="text-emerald-400 font-bold text-sm">100% PREPAID</div>
+                <div className="font-bold text-white uppercase text-[11px]">Direct UPI / Razorpay</div>
+                <p className="text-zinc-400 text-[10px] leading-relaxed">
+                  Zero gateway fees with real bank settlement.
+                </p>
+              </div>
+
             </div>
+
           </div>
 
         </div>
       </section>
 
-      {/* 6. AMAZON STYLE "TRENDING STREETWEAR DROPS" SHELF */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-4 sm:p-6">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-5">
+      {/* =========================================================================
+          6. WINTER EDITORIAL SPOTLIGHT (HOODIES & FLEECE)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="border border-zinc-200 rounded-3xl p-6 sm:p-10 bg-zinc-50/50">
+          
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-3 border-b border-zinc-200 gap-3">
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-gray-900 leading-tight">
-                TRENDING IN STREETWEAR
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-500">
+                COLD WEATHER EDIT
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-zinc-950 font-display mt-0.5">
+                340+ GSM FLEECE &amp; HEAVY HOODIES
               </h2>
-              <p className="text-xs text-gray-500">
-                Top rated picks chosen by verified buyers this week
-              </p>
             </div>
-
             <button
               onClick={() => {
-                setSelectedCategory('all');
+                setSelectedCategory('Hoodies');
                 navigateTo('shop');
               }}
-              className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center space-x-1"
+              className="text-xs font-bold uppercase tracking-wider text-zinc-900 hover:underline flex items-center space-x-1"
             >
-              <span>Explore All</span>
+              <span>Explore All Cold Weather Pieces</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-            {trendingProducts.slice(0, 4).map((prod) => (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            {products.filter(p => p.category === 'Hoodies' || p.category === 'Sweatshirts').slice(0, 4).map((prod) => (
               <ProductCard key={prod.id} product={prod} />
             ))}
           </div>
+
         </div>
       </section>
 
-      {/* 7. FOUNDER BRAND STORY & DIRECT MERCHANT QUALITY SEAL */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-2xl text-white p-6 sm:p-10 shadow-md relative overflow-hidden">
-          <div className="relative z-10 max-w-2xl space-y-3">
-            <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold backdrop-blur-sm">
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
-              <span>DIRECT FROM FOUNDER &amp; DESIGNER</span>
+      {/* =========================================================================
+          7. THE TEE AND TREND ATELIER PROMISE (100% REAL SPECIFICATIONS)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="border border-zinc-200 rounded-3xl p-6 sm:p-10 bg-white shadow-xs">
+          
+          <div className="text-center max-w-xl mx-auto mb-8 space-y-1">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-600">
+              AUTHENTIC QUALITY PLEDGE
             </span>
-
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-              WEAR YOUR VIBE.
+            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-zinc-950 font-display">
+              THE TEE &amp; TREND STANDARD
             </h2>
-
-            <p className="text-xs sm:text-sm text-blue-100 leading-relaxed">
-              TEE AND TREND is created by <strong className="text-white">Raj Solanki</strong> with one clear mission: to bring world-class, heavyweight 240+ GSM street fashion to India without luxury markups. All payments go directly through verified merchant accounts with zero middlemen.
+            <p className="text-xs text-zinc-500">
+              Every drop engineered by Raj Solanki adheres to strict Indian streetwear manufacturing benchmarks.
             </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-blue-200">
-              <div className="flex items-center space-x-1.5">
-                <CheckCircle2 className="w-4 h-4 text-green-400" />
-                <span>100% Combed Compact Cotton</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <CheckCircle2 className="w-4 h-4 text-green-400" />
-                <span>Zero Shrinkage Guarantee</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <CheckCircle2 className="w-4 h-4 text-green-400" />
-                <span>Instant Dynamic UPI Discount</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. FLIPKART STYLE VERIFIED CUSTOMER REVIEWS */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6">
-          <div className="text-center max-w-md mx-auto mb-6">
-            <h2 className="text-lg sm:text-xl font-black text-gray-900">
-              CUSTOMER LOVE &amp; RATINGS
-            </h2>
-            <div className="flex items-center justify-center space-x-1 text-amber-500 mt-1">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-              ))}
-              <span className="text-xs font-bold text-gray-700 ml-1.5">
-                4.9 / 5.0 (2,400+ Verified Buyers)
-              </span>
-            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center space-x-1 text-green-700 font-bold text-xs mb-2">
-                  <span className="px-1.5 py-0.5 rounded bg-green-700 text-white flex items-center">
-                    5 ★
-                  </span>
-                  <span>Superb Quality 280 GSM</span>
+            <div className="p-6 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-zinc-900 text-white flex items-center justify-center font-mono font-bold text-xs shadow-sm">
+                  240+
                 </div>
-                <p className="text-xs text-gray-600 italic">
-                  &ldquo;The fabric thickness is unreal! Scanned the UPI QR code and paid directly with ₹950 prefilled on PhonePe. Delivery reached Ahmedabad in just 24 hours.&rdquo;
+                <h3 className="font-extrabold text-base text-zinc-950">240 to 380 GSM Heavyweight</h3>
+                <p className="text-xs text-zinc-600 leading-relaxed font-sans">
+                  Crafted exclusively from 100% bio-washed compact combed cotton yarn. Zero see-through fabric that drapes with substance and retains its structural shape wash after wash.
                 </p>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
-                <span className="font-bold text-gray-900">Rohan Mehta</span>
-                <span className="text-green-600 font-semibold">✓ Verified Buyer</span>
+              <div className="pt-3 border-t border-zinc-200 flex items-center justify-between text-xs font-mono">
+                <span className="text-zinc-500">Fabric Density</span>
+                <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  Verified Bio-Washed
+                </span>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center space-x-1 text-green-700 font-bold text-xs mb-2">
-                  <span className="px-1.5 py-0.5 rounded bg-green-700 text-white flex items-center">
-                    5 ★
-                  </span>
-                  <span>Perfect Streetwear Oversized Fit</span>
+            <div className="p-6 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-zinc-900 text-emerald-400 flex items-center justify-center shadow-sm">
+                  <ShieldCheck className="w-5 h-5" />
                 </div>
-                <p className="text-xs text-gray-600 italic">
-                  &ldquo;The drop shoulders and collar ribbing are top tier. I love that I logged in with my Google account seamlessly before buying. Raj Solanki has nailed this brand.&rdquo;
+                <h3 className="font-extrabold text-base text-zinc-950">Zero Collar Sag Architecture</h3>
+                <p className="text-xs text-zinc-600 leading-relaxed font-sans">
+                  Custom engineered drop-shoulder boxy cuts featuring reinforced 1x1 heavy ribbed collars with twin-needle stitching that prevents stretching or sagging.
                 </p>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
-                <span className="font-bold text-gray-900">Aditya Roy</span>
-                <span className="text-green-600 font-semibold">✓ Verified Buyer</span>
+              <div className="pt-3 border-t border-zinc-200 flex items-center justify-between text-xs font-mono">
+                <span className="text-zinc-500">Seam Durability</span>
+                <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  Double-Stitched Neck
+                </span>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center space-x-1 text-green-700 font-bold text-xs mb-2">
-                  <span className="px-1.5 py-0.5 rounded bg-green-700 text-white flex items-center">
-                    5 ★
-                  </span>
-                  <span>Acid Wash Grails Are Premium</span>
+            <div className="p-6 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-zinc-900 text-amber-400 flex items-center justify-center shadow-sm">
+                  <CreditCard className="w-5 h-5" />
                 </div>
-                <p className="text-xs text-gray-600 italic">
-                  &ldquo;Usually acid wash from other stores bleeds or shrinks after wash, but TEE AND TREND cotton is 100% pre-shrunk. Absolutely worth every rupee.&rdquo;
+                <h3 className="font-extrabold text-base text-zinc-950">Direct Merchant Settlement</h3>
+                <p className="text-xs text-zinc-600 leading-relaxed font-sans">
+                  100% genuine prepaid commerce. Every payment via Razorpay or Dynamic UPI QR settles directly into Raj Solanki&apos;s verified SBI merchant account with instant receipt dispatch.
                 </p>
               </div>
-              <div className="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
-                <span className="font-bold text-gray-900">Sneha Patel</span>
-                <span className="text-green-600 font-semibold">✓ Verified Buyer</span>
+              <div className="pt-3 border-t border-zinc-200 flex items-center justify-between text-xs font-mono">
+                <span className="text-zinc-500">Bank Verification</span>
+                <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  Verified SBI Merchant
+                </span>
               </div>
             </div>
 
           </div>
+
         </div>
       </section>
 
-      {/* 9. VIP NEWSLETTER DISCOUNT BAR */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-              Join 50,000+ Fashion Insiders
+      {/* =========================================================================
+          8. VIP DROP CLUB NEWSLETTER (15% OFF COUPON VIBE15)
+          ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="rounded-3xl bg-zinc-950 p-8 sm:p-12 text-center text-white border border-zinc-800 shadow-xl relative overflow-hidden">
+          <div className="relative z-10 max-w-xl mx-auto space-y-4">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">
+              JOIN THE STREETWEAR DROP CLUB
             </span>
-            <h3 className="text-lg sm:text-xl font-black text-gray-900">
-              Get 15% OFF on your first streetwear drop
-            </h3>
-            <p className="text-xs text-gray-500">
-              Receive secret drop links, VIP access codes, and flash sale notifications.
+            <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight font-display">
+              GET 15% OFF YOUR FIRST DROP
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400">
+              Subscribe for private drop links, restock notifications, and instantly unlock coupon code <strong className="text-white font-mono bg-zinc-800 px-2 py-0.5 rounded">VIBE15</strong>.
             </p>
-          </div>
 
-          <form onSubmit={handleSubscribe} className="w-full md:w-auto flex items-center gap-2">
-            <input
-              type="email"
-              required
-              placeholder="Enter your email address..."
-              value={newsletterEmail}
-              onChange={(e) => setNewsletterEmail(e.target.value)}
-              className="px-4 py-2.5 text-xs sm:text-sm bg-gray-50 border border-gray-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 w-full md:w-72"
-            />
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all whitespace-nowrap"
-            >
-              Get Code
-            </button>
-          </form>
+            <form onSubmit={handleSubscribe} className="pt-2 flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+              <input
+                type="email"
+                placeholder="Enter your email address..."
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                required
+                className="flex-1 px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder-zinc-500 text-xs focus:outline-none focus:border-emerald-400"
+              />
+              <button
+                type="submit"
+                className="py-3 px-6 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs uppercase tracking-wider transition-all shadow-sm"
+              >
+                Join Drop Club
+              </button>
+            </form>
+          </div>
         </div>
       </section>
 

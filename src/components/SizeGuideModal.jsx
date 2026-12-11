@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { X, Ruler, CheckCircle } from 'lucide-react';
+import { X, Ruler, CheckCircle, Info } from 'lucide-react';
 
 export const SizeGuideModal = () => {
   const { isSizeGuideOpen, setIsSizeGuideOpen } = useStore();
-  const [unit, setUnit] = useState('inches'); // 'inches' | 'cm'
+  const [unit, setUnit] = useState('inches');
 
   if (!isSizeGuideOpen) return null;
 
@@ -17,22 +17,22 @@ export const SizeGuideModal = () => {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
       <div 
-        className="relative w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl border border-gray-200 bg-white text-gray-900 transition-all"
+        className="relative w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl border border-zinc-200 bg-white text-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
         {/* HEADER */}
-        <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-white">
-          <div className="flex items-center space-x-2">
-            <Ruler className="w-5 h-5 text-blue-600" />
-            <h3 className="font-extrabold text-base text-gray-900">
-              TEE AND TREND Sizing Chart &amp; Fit Guide
+        <div className="p-5 border-b border-zinc-200 flex items-center justify-between bg-zinc-950 text-white">
+          <div className="flex items-center space-x-2.5">
+            <Ruler className="w-5 h-5 text-emerald-400" />
+            <h3 className="font-extrabold text-sm uppercase tracking-wider">
+              TEE AND TREND Sizing Chart
             </h3>
           </div>
           <button
             onClick={() => setIsSizeGuideOpen(false)}
-            className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700"
+            className="p-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -40,60 +40,60 @@ export const SizeGuideModal = () => {
 
         {/* CONTENT */}
         <div className="p-6 space-y-5">
-          {/* Streetwear Fit Notice */}
-          <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs">
-            <p className="text-gray-700 leading-relaxed">
-              <strong className="text-blue-700">DESIGNED FOR STREETWEAR:</strong> All TEE AND TREND silhouettes are engineered with an intentional oversized drop-shoulder cut. Order your regular size for our signature relaxed street drape. For a standard regular fit, size down one.
+          {/* Notice Banner */}
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-start space-x-2.5">
+            <Info className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <p className="text-zinc-700 leading-relaxed">
+              <strong className="text-emerald-800">DESIGNED FOR STREETWEAR:</strong> All TEE AND TREND silhouettes feature an intentional oversized drop-shoulder boxy cut. Order your regular size for our signature relaxed street drape. For a standard regular fit, size down one.
             </p>
           </div>
 
           {/* UNIT SWITCHER */}
-          <div className="flex justify-end space-x-2">
-            <button
-              onClick={() => setUnit('inches')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
-                unit === 'inches' ? 'bg-blue-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              Inches (IN)
-            </button>
-            <button
-              onClick={() => setUnit('cm')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
-                unit === 'cm' ? 'bg-blue-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              Centimeters (CM)
-            </button>
+          <div className="flex justify-end">
+            <div className="flex border border-zinc-200 rounded-xl overflow-hidden">
+              {['inches', 'cm'].map((u) => (
+                <button
+                  key={u}
+                  onClick={() => setUnit(u)}
+                  className={`px-4 py-2 text-xs font-mono font-bold uppercase transition-colors ${
+                    unit === u 
+                      ? 'bg-zinc-950 text-white' 
+                      : 'bg-zinc-50 text-zinc-600 hover:bg-zinc-100'
+                  }`}
+                >
+                  {u === 'inches' ? 'Inches (IN)' : 'Centimeters (CM)'}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* TABLE */}
-          <div className="overflow-x-auto rounded-xl border border-gray-200">
+          {/* SIZE TABLE */}
+          <div className="overflow-x-auto rounded-2xl border border-zinc-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold uppercase text-[11px]">
+              <thead className="bg-zinc-950 text-zinc-200 font-mono font-bold uppercase text-[10px] tracking-widest">
                 <tr>
-                  <th className="p-3">Size</th>
-                  <th className="p-3">Chest Width ({unit})</th>
-                  <th className="p-3">Body Length ({unit})</th>
-                  <th className="p-3">Shoulder Drop ({unit})</th>
+                  <th className="p-3.5">SIZE</th>
+                  <th className="p-3.5">CHEST WIDTH ({unit === 'inches' ? 'IN' : 'CM'})</th>
+                  <th className="p-3.5">BODY LENGTH ({unit === 'inches' ? 'IN' : 'CM'})</th>
+                  <th className="p-3.5">SHOULDER DROP ({unit === 'inches' ? 'IN' : 'CM'})</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 text-gray-800">
-                {measurements.map((m) => (
-                  <tr key={m.size} className="hover:bg-blue-50/50">
-                    <td className="p-3 font-black text-gray-900">{m.size}</td>
-                    <td className="p-3">{unit === 'inches' ? m.chestIn : m.chestCm}</td>
-                    <td className="p-3">{unit === 'inches' ? m.lengthIn : m.lengthCm}</td>
-                    <td className="p-3">{unit === 'inches' ? m.shoulderIn : m.shoulderCm}</td>
+              <tbody className="divide-y divide-zinc-100 text-zinc-800">
+                {measurements.map((m, idx) => (
+                  <tr key={m.size} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-zinc-50'} hover:bg-zinc-100 transition-colors`}>
+                    <td className="p-3.5 font-black text-zinc-950 font-mono text-sm">{m.size}</td>
+                    <td className="p-3.5 font-mono">{unit === 'inches' ? m.chestIn : m.chestCm}</td>
+                    <td className="p-3.5 font-mono">{unit === 'inches' ? m.lengthIn : m.lengthCm}</td>
+                    <td className="p-3.5 font-mono">{unit === 'inches' ? m.shoulderIn : m.shoulderCm}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="flex items-center space-x-2 text-xs text-gray-500">
-            <CheckCircle className="w-4 h-4 text-green-600" />
-            <span>Pre-shrunk fabric ensures measurements won&apos;t change after washing.</span>
+          <div className="flex items-center space-x-2 text-xs text-zinc-500 font-mono">
+            <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <span>Double bio-washed pre-shrunk fabric — measurements remain consistent after washing.</span>
           </div>
         </div>
 

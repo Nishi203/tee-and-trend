@@ -3,46 +3,64 @@
 @tailwind utilities;
 
 :root {
-  --bg-main: #F1F2F4;
-  --bg-secondary: #FFFFFF;
+  --bg-main: #FFFFFF;
+  --bg-secondary: #FAFAF9;
   --bg-card: #FFFFFF;
-  --text-primary: #111827;
-  --text-secondary: #6B7280;
-  --border-subtle: #E5E7EB;
+  --text-primary: #09090B;
+  --text-secondary: #71717A;
+  --border-subtle: #E4E4E7;
+  --accent-lime: #C6FF00;
 }
 
 body {
   background-color: var(--bg-main);
   color: var(--text-primary);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom Scrollbar */
+/* Luxury Streetwear Typography Utility */
+.font-street {
+  font-family: 'Syne', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-bebas-drop {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.font-mono-tag {
+  font-family: 'Space Grotesk', monospace;
+}
+
+/* Custom Minimalist Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F2F4;
+  background: #FAFAF9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 4px;
+  background: #D4D4D8;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #A1A1AA;
 }
 
-/* Keyframes */
+/* Smooth Fade In */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: scale(0.985);
   }
   to {
     opacity: 1;
@@ -51,10 +69,10 @@ body {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Hide scrollbar utility */
+/* Hide scrollbars cleanly */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
