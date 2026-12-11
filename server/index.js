@@ -2063,24 +2063,17 @@ app.post('/api/razorpay/create-order', async (req, res) => {
           tagline: 'WEAR YOUR VIBE.'
         }
       });
-      return res.json({ success: true, order, keyId, currency: 'INR' });
+      return res.json({ success: true, gatewayConfigured: true, order, keyId, currency: 'INR' });
     } catch (err) {
       console.error('Razorpay SDK Order Error:', err.message);
-      return res.status(500).json({ success: false, message: `Razorpay Gateway Error: ${err.message}` });
+      return res.status(500).json({ success: false, gatewayConfigured: true, message: `Razorpay Gateway Error: ${err.message}` });
     }
   }
 
-  // Graceful order for preview/test mode
-  res.json({
-    success: true,
-    order: {
-      id: `order_test_${Date.now()}`,
-      amount: Math.round(Number(amount) * 100),
-      currency: 'INR',
-      status: 'created'
-    },
-    keyId: keyId || 'rzp_test_1DP5mmOlF5G5ag',
-    currency: 'INR'
+  return res.status(400).json({
+    success: false,
+    gatewayConfigured: false,
+    message: 'Razorpay Gateway keys (RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET) are not configured on the server yet. Please pay using Instant UPI QR or add your Razorpay keys in Vercel / Admin Settings.'
   });
 });
 

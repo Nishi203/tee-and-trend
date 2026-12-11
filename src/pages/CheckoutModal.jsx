@@ -264,9 +264,39 @@ export const CheckoutModal = () => {
     .replace(/\D/g, '')
     .slice(-10) || '9601570814';
 
-  // EXACT AMOUNT PRE-FILLED DYNAMIC UPI LINK
-  const upiIntentUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${liveTotal}&cu=INR&tn=${encodeURIComponent('TEE AND TREND Order')}`;
+  // EXACT AMOUNT PRE-FILLED DYNAMIC UPI LINKS (Android & iOS App Deep-Links + Universal UPI)
+  const cleanPayeeName = String(payeeName || 'TEE AND TREND')
+    .replace(/[^a-zA-Z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'TEE AND TREND';
+  const exactUpiAmount = Number(liveTotal || 0).toFixed(2);
+  const upiQuery = `pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cleanPayeeName)}&am=${exactUpiAmount}&cu=INR&tn=${encodeURIComponent('TEE AND TREND Order')}`;
+  const upiIntentUrl = `upi://pay?${upiQuery}`;
+  const gpayIntentUrl = `tez://upi/pay?${upiQuery}`;
+  const phonepeIntentUrl = `phonepe://pay?${upiQuery}`;
+  const paytmIntentUrl = `paytmmp://pay?${upiQuery}`;
   const dynamicQrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(upiIntentUrl)}`;
+
+  // Ensure Razorpay Checkout SDK is loaded even on slow mobile connections
+  const loadRazorpayScript = () => new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      setTimeout(() => resolve(Boolean(window.Razorpay)), 6000);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 
   // Location handler: Pincode auto-detection
   const handlePincodeChange = (e) => {
@@ -387,14 +417,18 @@ _Wear Your Vibe._`;
       });
       const orderData = await orderRes.json();
 
-      if (!orderData.success) {
-        throw new Error('Could not create payment order');
+      if (!orderRes.ok || !orderData.success || !orderData.order?.id) {
+        setIsProcessing(false);
+        showToast(orderData.message || 'Could not initiate Razorpay checkout. Please try Instant UPI QR.', 'error');
+        return;
       }
 
+      const sdkLoaded = await loadRazorpayScript();
       const razorpayOrder = orderData.order;
       const keyId = orderData.keyId;
 
-      if (window.Razorpay) {
+      if (sdkLoaded && window.Razorpay) {
+        const cleanMobile10 = formData.phone.replace(/\D/g, '').slice(-10);
         const options = {
           key: keyId,
           amount: razorpayOrder.amount,
@@ -402,7 +436,8 @@ _Wear Your Vibe._`;
           order_id: razorpayOrder.id,
           name: 'TEE AND TREND',
           description: `Streetwear Drop (${cart.length} items)`,
-          image: '/images/tee-f1-beige.jpeg',
+          image: `${window.location.origin}/images/tee-f1-beige.jpeg`,
+          retry: { enabled: true },
           handler: async function(response) {
             // Step 2: Verify signature on server
             try {
@@ -478,9 +513,9 @@ _Wear Your Vibe._`;
             }
           },
           prefill: {
-            name: formData.fullName,
-            email: formData.email,
-            contact: formData.phone
+            name: formData.fullName.trim(),
+            email: formData.email.trim(),
+            contact: cleanMobile10
           },
           theme: { color: '#09090b' },
           modal: {
@@ -504,6 +539,23 @@ _Wear Your Vibe._`;
 
         try {
           const rzpInstance = new window.Razorpay(options);
+          rzpInstance.on('payment.failed', function (response) {
+            setIsProcessing(false);
+            const reason = response?.error?.description || response?.error?.reason || 'Payment failed in Razorpay.';
+            showToast(reason, 'error');
+            fetch('/api/payments/failed', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderId: razorpayOrder.id,
+                customer: formData.fullName,
+                email: formData.email,
+                amount: liveTotal,
+                gateway: 'Razorpay',
+                reason
+              })
+            }).catch(() => {});
+          });
           rzpInstance.open();
         } catch (err) {
           console.error('Razorpay Error:', err);
@@ -1132,14 +1184,55 @@ _Wear Your Vibe._`;
                                 </div>
                               </div>
 
-                              {/* Mobile One-Tap Intent Link */}
-                              <a
-                                href={upiIntentUrl}
-                                className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg border border-emerald-200 transition-colors"
-                              >
-                                <span>Pay ₹{liveTotal} via UPI App (GPay/PhonePe)</span>
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </a>
+                              {/* Mobile One-Tap App Deep Links (GPay / PhonePe / Paytm / Any UPI App) */}
+                              <div className="space-y-1.5">
+                                <span className="text-[10px] text-zinc-400 block font-mono font-bold uppercase tracking-wider">
+                                  Tap to Open UPI App (₹{liveTotal})
+                                </span>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  <a
+                                    href={gpayIntentUrl}
+                                    onClick={() => showToast('Opening Google Pay... If blocked by an in-app browser, save or scan the QR code.', 'info')}
+                                    className="inline-flex items-center justify-center space-x-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2 py-1.5 rounded-lg border border-emerald-200 transition-colors"
+                                  >
+                                    <span>Google Pay</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                  </a>
+                                  <a
+                                    href={phonepeIntentUrl}
+                                    onClick={() => showToast('Opening PhonePe... If blocked by an in-app browser, save or scan the QR code.', 'info')}
+                                    className="inline-flex items-center justify-center space-x-1 text-[11px] font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-1.5 rounded-lg border border-indigo-200 transition-colors"
+                                  >
+                                    <span>PhonePe</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                  </a>
+                                  <a
+                                    href={paytmIntentUrl}
+                                    onClick={() => showToast('Opening Paytm... If blocked by an in-app browser, save or scan the QR code.', 'info')}
+                                    className="inline-flex items-center justify-center space-x-1 text-[11px] font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 px-2 py-1.5 rounded-lg border border-sky-200 transition-colors"
+                                  >
+                                    <span>Paytm</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                  </a>
+                                  <a
+                                    href={upiIntentUrl}
+                                    onClick={() => showToast('Opening UPI App... If blocked by an in-app browser, save or scan the QR code.', 'info')}
+                                    className="inline-flex items-center justify-center space-x-1 text-[11px] font-bold text-zinc-800 bg-zinc-100 hover:bg-zinc-200 px-2 py-1.5 rounded-lg border border-zinc-300 transition-colors"
+                                  >
+                                    <span>Any UPI App</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                  </a>
+                                </div>
+                                <a
+                                  href={useOfficialQr ? merchantQrImage : dynamicQrCodeUrl}
+                                  download={`TEE-AND-TREND-QR-${liveTotal}.png`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center space-x-1 text-[10px] font-bold text-zinc-600 hover:text-zinc-950 underline font-mono pt-0.5"
+                                >
+                                  <span>Save QR to Scan in GPay / PhonePe Gallery</span>
+                                </a>
+                              </div>
 
                               <div>
                                 <button
@@ -1225,6 +1318,25 @@ _Wear Your Vibe._`;
                   {/* RAZORPAY PAYMENT */}
                   {paymentMode === 'razorpay' && (
                     <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-4">
+                      {!adminData?.settings?.razorpaySecretConfigured && (
+                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-2">
+                          <div className="font-bold flex items-center space-x-1.5">
+                            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                            <span>Razorpay API Keys Not Active Yet</span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed">
+                            To accept Card / NetBanking / Mobile UPI through Razorpay, add <strong>RAZORPAY_KEY_ID</strong> and <strong>RAZORPAY_KEY_SECRET</strong> in Vercel Environment Variables (or Admin → Settings). Until then, please pay via Instant UPI QR.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setPaymentMode('upi_qr')}
+                            className="px-3 py-1.5 rounded-lg bg-zinc-950 text-white font-bold text-[11px] uppercase tracking-wider"
+                          >
+                            Switch to Instant UPI QR (Active Now)
+                          </button>
+                        </div>
+                      )}
+
                       <div className="p-3 bg-white rounded-xl border border-zinc-200 text-xs space-y-2">
                         <div className="flex items-center space-x-2 font-bold text-zinc-900">
                           <CreditCard className="w-4 h-4 text-zinc-700" />
