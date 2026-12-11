@@ -23,16 +23,18 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.set('trust proxy', 1); // Required behind Render/Railway/Nginx/Cloudflare HTTPS proxies for secure cookies
 const PORT = process.env.PORT || 5000;
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/tee-and-trend-data' : path.join(__dirname, 'data'));
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch {}
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SEED_DB_FILE = path.join(__dirname, 'data', 'db.json');
 const NOTIFICATIONS_FILE = path.join(DATA_DIR, 'notifications.json');
 const UPLOAD_IMAGES_DIR = process.env.DATA_DIR
   ? path.join(DATA_DIR, 'images')
-  : path.join(__dirname, '../public/images');
+  : (process.env.VERCEL ? '/tmp/tee-and-trend-images' : path.join(__dirname, '../public/images'));
 
 // Ensure initial db.json exists in DATA_DIR (copies repo seed when mounting a fresh Persistent Disk)
 if (!fs.existsSync(DB_FILE) && fs.existsSync(SEED_DB_FILE)) {
@@ -116,6 +118,8 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   process.env.RENDER_EXTERNAL_URL,
   process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : null,
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null,
   ...envFrontendOrigins
 ].filter(Boolean);
 
@@ -199,14 +203,42 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false
 });
+// Ensure storage is hydrated before any API route runs and flush DB writes before serverless responses end
+app.use('/api/', async (req, res, next) => {
+  try {
+    await ensureStorageInitialized();
+    if (process.env.VERCEL && pgPool && req.path !== '/health') {
+      const dbRes = await pgPool.query(`SELECT value FROM tt_app_state WHERE key = 'main_db' LIMIT 1`);
+      if (dbRes.rows.length > 0 && dbRes.rows[0].value) {
+        dbMemoryCache = dbRes.rows[0].value;
+      }
+      if (req.path.includes('/notifications')) {
+        const nRes = await pgPool.query(`SELECT value FROM tt_app_state WHERE key = 'notifications' LIMIT 1`);
+        if (nRes.rows.length > 0 && Array.isArray(nRes.rows[0].value)) {
+          notificationsMemoryCache = nRes.rows[0].value;
+        }
+      }
+    }
+  } catch {}
+  const originalJson = res.json.bind(res);
+  res.json = (body) => {
+    Promise.resolve(lastDbSyncPromise)
+      .catch(() => {})
+      .finally(() => originalJson(body));
+    return res;
+  };
+  next();
+});
 app.use('/api/', apiLimiter);
 
 // Serve product & uploaded images statically from DATA_DIR/images, public/images, root images/, and PostgreSQL fallback
 const publicImagesDir = path.join(__dirname, '../public/images');
 const rootImagesDir = path.join(__dirname, '../images');
 if (UPLOAD_IMAGES_DIR !== publicImagesDir) {
-  if (!fs.existsSync(UPLOAD_IMAGES_DIR)) fs.mkdirSync(UPLOAD_IMAGES_DIR, { recursive: true });
-  app.use('/images', express.static(UPLOAD_IMAGES_DIR));
+  try {
+    if (!fs.existsSync(UPLOAD_IMAGES_DIR)) fs.mkdirSync(UPLOAD_IMAGES_DIR, { recursive: true });
+    app.use('/images', express.static(UPLOAD_IMAGES_DIR));
+  } catch {}
 }
 if (fs.existsSync(publicImagesDir)) {
   app.use('/images', express.static(publicImagesDir));
@@ -214,11 +246,16 @@ if (fs.existsSync(publicImagesDir)) {
 if (fs.existsSync(rootImagesDir)) {
   app.use('/images', express.static(rootImagesDir));
 }
-// PostgreSQL fallback image route when container filesystem is ephemeral
-app.get('/images/:filename', async (req, res, next) => {
+// PostgreSQL + /tmp fallback image route when container/serverless filesystem is ephemeral
+app.get(['/images/:filename', '/api/images/:filename'], async (req, res, next) => {
+  const cleanName = path.basename(req.params.filename);
+  const tmpPath = path.join(UPLOAD_IMAGES_DIR, cleanName);
+  if (fs.existsSync(tmpPath)) {
+    return res.sendFile(tmpPath);
+  }
   if (!pgPool) return next();
   try {
-    const cleanName = path.basename(req.params.filename);
+    await ensureStorageInitialized();
     const result = await pgPool.query(
       'SELECT mime_type, data_base64 FROM tt_uploaded_images WHERE filename = $1 LIMIT 1',
       [cleanName]
@@ -249,7 +286,7 @@ const requireAdmin = (req, res, next) => {
 };
 
 // ==================== IMAGE UPLOAD API (Owner Admin Only) ====================
-app.post('/api/upload', requireAdmin, (req, res) => {
+app.post('/api/upload', requireAdmin, async (req, res) => {
   try {
     const { image, data, filename } = req.body;
     const rawImage = image || data;
@@ -287,38 +324,46 @@ app.post('/api/upload', requireAdmin, (req, res) => {
     const safeBase = filename ? filename.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 30) : `item_${Date.now()}`;
     const safeName = `${safeBase}_${Date.now().toString().slice(-4)}${ext}`;
     
-    // Save to UPLOAD_IMAGES_DIR (Persistent Disk when DATA_DIR is set) & public/images
-    if (!fs.existsSync(UPLOAD_IMAGES_DIR)) {
-      fs.mkdirSync(UPLOAD_IMAGES_DIR, { recursive: true });
-    }
-    fs.writeFileSync(path.join(UPLOAD_IMAGES_DIR, safeName), fileBuffer);
+    // Save to UPLOAD_IMAGES_DIR (/tmp on Vercel, Persistent Disk when DATA_DIR is set) & public/images locally
+    try {
+      if (!fs.existsSync(UPLOAD_IMAGES_DIR)) {
+        fs.mkdirSync(UPLOAD_IMAGES_DIR, { recursive: true });
+      }
+      fs.writeFileSync(path.join(UPLOAD_IMAGES_DIR, safeName), fileBuffer);
+    } catch {}
 
-    if (UPLOAD_IMAGES_DIR !== publicImagesDir) {
+    if (UPLOAD_IMAGES_DIR !== publicImagesDir && !process.env.VERCEL) {
       try {
         if (!fs.existsSync(publicImagesDir)) fs.mkdirSync(publicImagesDir, { recursive: true });
         fs.writeFileSync(path.join(publicImagesDir, safeName), fileBuffer);
       } catch {}
     }
 
-    // Also mirror to root images/
-    try {
-      const rootDir = path.join(__dirname, '../images');
-      if (!fs.existsSync(rootDir)) fs.mkdirSync(rootDir, { recursive: true });
-      fs.writeFileSync(path.join(rootDir, safeName), fileBuffer);
-    } catch(e) {}
+    // Also mirror to root images/ locally
+    if (!process.env.VERCEL) {
+      try {
+        const rootDir = path.join(__dirname, '../images');
+        if (!fs.existsSync(rootDir)) fs.mkdirSync(rootDir, { recursive: true });
+        fs.writeFileSync(path.join(rootDir, safeName), fileBuffer);
+      } catch {}
+    }
 
     // Persist uploaded image into PostgreSQL if DATABASE_URL is connected
     if (pgPool) {
       const mimeType = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
-      pgPool.query(
-        `INSERT INTO tt_uploaded_images (filename, mime_type, data_base64)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (filename) DO UPDATE SET mime_type = EXCLUDED.mime_type, data_base64 = EXCLUDED.data_base64`,
-        [safeName, mimeType, fileBuffer.toString('base64')]
-      ).catch(err => console.warn('[DB] Upload image sync warning:', err.message));
+      try {
+        await pgPool.query(
+          `INSERT INTO tt_uploaded_images (filename, mime_type, data_base64)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (filename) DO UPDATE SET mime_type = EXCLUDED.mime_type, data_base64 = EXCLUDED.data_base64`,
+          [safeName, mimeType, fileBuffer.toString('base64')]
+        );
+      } catch (err) {
+        console.warn('[DB] Upload image sync warning:', err.message);
+      }
     }
 
-    const publicUrl = `/images/${safeName}`;
+    const publicUrl = process.env.VERCEL ? `/api/images/${safeName}` : `/images/${safeName}`;
     res.json({ success: true, url: publicUrl, path: publicUrl, filename: safeName });
   } catch (err) {
     console.error('Upload error:', err);
@@ -384,7 +429,7 @@ const consumePaymentProofToken = (token, expectedAmount) => {
 };
 
 // POST /api/payments/upload-proof (Public Checkout - GPay / PhonePe / Paytm Payment Screenshot Proof)
-app.post('/api/payments/upload-proof', orderLimiter, (req, res) => {
+app.post('/api/payments/upload-proof', orderLimiter, async (req, res) => {
   try {
     const { data, image, filename, amount } = req.body;
     const rawImage = image || data;
@@ -422,11 +467,13 @@ app.post('/api/payments/upload-proof', orderLimiter, (req, res) => {
     const safeBase = filename ? filename.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 20) : 'upi_proof';
     const safeName = `proof_${safeBase}_${Date.now()}${ext}`;
 
-    if (!fs.existsSync(UPLOAD_IMAGES_DIR)) {
-      fs.mkdirSync(UPLOAD_IMAGES_DIR, { recursive: true });
-    }
-    fs.writeFileSync(path.join(UPLOAD_IMAGES_DIR, safeName), fileBuffer);
-    if (UPLOAD_IMAGES_DIR !== publicImagesDir) {
+    try {
+      if (!fs.existsSync(UPLOAD_IMAGES_DIR)) {
+        fs.mkdirSync(UPLOAD_IMAGES_DIR, { recursive: true });
+      }
+      fs.writeFileSync(path.join(UPLOAD_IMAGES_DIR, safeName), fileBuffer);
+    } catch {}
+    if (UPLOAD_IMAGES_DIR !== publicImagesDir && !process.env.VERCEL) {
       try {
         if (!fs.existsSync(publicImagesDir)) fs.mkdirSync(publicImagesDir, { recursive: true });
         fs.writeFileSync(path.join(publicImagesDir, safeName), fileBuffer);
@@ -435,15 +482,17 @@ app.post('/api/payments/upload-proof', orderLimiter, (req, res) => {
 
     if (pgPool) {
       const mimeType = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
-      pgPool.query(
-        `INSERT INTO tt_uploaded_images (filename, mime_type, data_base64)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (filename) DO UPDATE SET mime_type = EXCLUDED.mime_type, data_base64 = EXCLUDED.data_base64`,
-        [safeName, mimeType, fileBuffer.toString('base64')]
-      ).catch(() => {});
+      try {
+        await pgPool.query(
+          `INSERT INTO tt_uploaded_images (filename, mime_type, data_base64)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (filename) DO UPDATE SET mime_type = EXCLUDED.mime_type, data_base64 = EXCLUDED.data_base64`,
+          [safeName, mimeType, fileBuffer.toString('base64')]
+        );
+      } catch {}
     }
 
-    const screenshotUrl = `/images/${safeName}`;
+    const screenshotUrl = process.env.VERCEL ? `/api/images/${safeName}` : `/images/${safeName}`;
     const paymentProofToken = createPaymentProofToken({
       method: 'upi_screenshot',
       refId: safeName,
@@ -529,6 +578,8 @@ const readDB = () => {
   return dbMemoryCache;
 };
 
+let lastDbSyncPromise = Promise.resolve();
+
 const writeDB = (data) => {
   dbMemoryCache = data;
   try {
@@ -537,7 +588,7 @@ const writeDB = (data) => {
     console.error('Error writing to db.json:', err);
   }
   if (pgPool) {
-    pgPool.query(
+    lastDbSyncPromise = pgPool.query(
       `INSERT INTO tt_app_state (key, value, updated_at)
        VALUES ('main_db', $1::jsonb, CURRENT_TIMESTAMP)
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
@@ -560,9 +611,9 @@ const saveNotification = (notification) => {
     const list = readNotifications();
     list.unshift(notification);
     notificationsMemoryCache = list;
-    fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    try { fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(list, null, 2), 'utf8'); } catch {}
     if (pgPool) {
-      pgPool.query(
+      lastDbSyncPromise = pgPool.query(
         `INSERT INTO tt_app_state (key, value, updated_at)
          VALUES ('notifications', $1::jsonb, CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
@@ -572,6 +623,14 @@ const saveNotification = (notification) => {
   } catch (err) {
     console.error('Error saving notification:', err);
   }
+};
+
+let storageInitPromise = null;
+const ensureStorageInitialized = () => {
+  if (!storageInitPromise) {
+    storageInitPromise = initProductionStorage();
+  }
+  return storageInitPromise;
 };
 
 const initProductionStorage = async () => {
@@ -1916,6 +1975,8 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
     customerWhatsappAutoSent = Boolean(waRes?.autoSent);
   }
 
+  await lastDbSyncPromise;
+
   res.status(201).json({
     success: true,
     message: 'Order created successfully. Notifications dispatched to owner mobile (+91 ' + ownerAlertResult.ownerPhone + '), customer mobile, and email.',
@@ -2676,7 +2737,7 @@ app.get('/api/stats', requireAdmin, (req, res) => {
 
 // ==================== SERVE FRONTEND IN PRODUCTION ====================
 const distDir = path.join(__dirname, '../dist');
-if (fs.existsSync(distDir)) {
+if (!process.env.VERCEL && fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get('*', (req, res) => {
     if (!req.path.startsWith('/api') && !req.path.startsWith('/images')) {
@@ -2686,11 +2747,15 @@ if (fs.existsSync(distDir)) {
   console.log(`[TEE AND TREND] Serving production frontend from: ${distDir}`);
 }
 
-// Start Server after hydrating storage
-initProductionStorage().then(() => {
-  app.listen(PORT, () => {
-    console.log(`[TEE AND TREND] Backend server listening on http://localhost:${PORT}`);
-    console.log(`[TEE AND TREND] Storage mode: ${pgPool ? 'PostgreSQL + JSON cache' : `Local JSON (${DB_FILE})`}`);
-    console.log(`[TEE AND TREND] Founder: Raj Solanki | Tagline: WEAR YOUR VIBE.`);
+// Start Server after hydrating storage (skipped when invoked as a Vercel Serverless Function)
+if (!process.env.VERCEL) {
+  ensureStorageInitialized().then(() => {
+    app.listen(PORT, () => {
+      console.log(`[TEE AND TREND] Backend server listening on http://localhost:${PORT}`);
+      console.log(`[TEE AND TREND] Storage mode: ${pgPool ? 'PostgreSQL + JSON cache' : `Local JSON (${DB_FILE})`}`);
+      console.log(`[TEE AND TREND] Founder: Raj Solanki | Tagline: WEAR YOUR VIBE.`);
+    });
   });
-});
+}
+
+export default app;

@@ -34,6 +34,23 @@ This project runs as a unified full-stack **Node.js + Express** server (`server/
 
 ---
 
+## Option 3: Deploy on Vercel (Frontend + Express Serverless API)
+
+This repo also includes [vercel.json](vercel.json) and [api/index.js](api/index.js) so you can deploy directly on **Vercel**:
+
+1. Go to **vercel.com/new**, import **`Nishi203/tee-and-trend`** from GitHub, and click **Deploy**.
+2. Add a PostgreSQL database (recommended — in your Vercel Project → **Storage → Create Database → Neon / Postgres**) so orders, customers, admin sessions, and uploaded screenshots persist across serverless invocations. Vercel automatically sets **`DATABASE_URL`**.
+3. In Vercel **Project Settings → Environment Variables**, add:
+   - `NODE_ENV` = `production`
+   - `SESSION_SECRET` = any long 32+ char random string
+   - `ADMIN_EMAIL` = `rajsolanki3813@gmail.com`
+   - `OWNER_NOTIFICATION_PHONE` = `9601570814`
+   - `OWNER_CALLMEBOT_APIKEY` = *(optional, for silent direct owner WhatsApp alerts)*
+   - `EMAIL_USER` / `EMAIL_PASS`, `FAST2SMS_API_KEY`, `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` *(optional)*
+4. Redeploy once after adding Environment Variables so Vercel picks them up.
+
+---
+
 ## What Is Automatically Handled in Production
 
 - **Reverse Proxy Cookies (`trust proxy`):** `app.set('trust proxy', 1)` is configured so `secure: true` session cookies persist behind HTTPS proxies.
