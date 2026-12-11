@@ -300,33 +300,32 @@ export const StoreProvider = ({ children }) => {
           } catch {}
 
           const serverProducts = json.data.filter(p => !deletedIds.includes(p.id));
-
           setProducts(prevProducts => {
-            // Check for locally added products that are not yet on the server
+            const adminCached = localStorage.getItem('tt_admin_authenticated') === 'true';
+            if (!adminCached) {
+              safeStorageSet('tt_products', serverProducts);
+              return serverProducts;
+            }
             const localOnly = prevProducts.filter(
               lp => !deletedIds.includes(lp.id) && !serverProducts.some(sp => sp.id === lp.id)
             );
-
-            // Background sync any local-only products to the server
             if (localOnly.length > 0) {
               localOnly.forEach(prod => {
                 fetch('/api/products', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
                   body: JSON.stringify(prod)
                 }).catch(() => {});
               });
             }
-
-            // Sync any local deletions to server
             if (deletedIds.length > 0) {
               deletedIds.forEach(delId => {
                 if (json.data.some(sp => sp.id === delId)) {
-                  fetch(`/api/products/${delId}`, { method: 'DELETE' }).catch(() => {});
+                  fetch(`/api/products/${delId}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
                 }
               });
             }
-
             const merged = [...localOnly, ...serverProducts];
             safeStorageSet('tt_products', merged);
             return merged;
@@ -664,7 +663,7 @@ export const StoreProvider = ({ children }) => {
   };
 
   // Admin Actions
-  const addProduct = (newProd) => {
+  const addProduct = async (newProd) => {
     const id = newProd.id || `tt-${Date.now().toString().slice(-4)}`;
     const fullProd = {
       ...newProd,
@@ -675,81 +674,113 @@ export const StoreProvider = ({ children }) => {
       isNewDrop: newProd.isNewDrop !== undefined ? !!newProd.isNewDrop : true
     };
 
-    setProducts(prev => {
-      const updated = [fullProd, ...prev.filter(p => p.id !== id)];
-      safeStorageSet('tt_products', updated);
-      return updated;
-    });
-
-    showToast(`Created drop: ${newProd.name}`, 'success');
-
-    // Immediately push to backend database
-    fetch('/api/products', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(fullProd)
-    })
-      .then(res => res.json())
-      .then(json => {
-        if (json.success && json.data) {
-          setProducts(prev => prev.map(p => p.id === id ? { ...p, ...json.data } : p));
-        }
-      })
-      .catch(() => {});
-  };
-
-  const updateProduct = (id, updatedFields) => {
-    setProducts(prev => {
-      const updated = prev.map(p => (p.id === id ? { ...p, ...updatedFields } : p));
-      safeStorageSet('tt_products', updated);
-      return updated;
-    });
-    showToast('Product specifications updated', 'success');
-
-    fetch(`/api/products/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(updatedFields)
-    }).catch(() => {});
-  };
-
-  const deleteProduct = (id) => {
-    setProducts(prev => {
-      const filtered = prev.filter(p => p.id !== id);
-      safeStorageSet('tt_products', filtered);
-      return filtered;
-    });
-
     try {
-      const deletedIds = JSON.parse(localStorage.getItem('tt_deleted_product_ids') || '[]');
-      if (!deletedIds.includes(id)) {
-        deletedIds.push(id);
-        localStorage.setItem('tt_deleted_product_ids', JSON.stringify(deletedIds));
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(fullProd)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        showToast(json?.message || 'Failed to publish product to server — please sign in to Admin again.', 'error');
+        return { success: false };
       }
-    } catch {}
-
-    showToast('Product removed from catalog', 'info');
-
-    fetch(`/api/products/${id}`, { 
-      method: 'DELETE',
-      credentials: 'include'
-    }).catch(() => {});
+      const savedProd = json.data;
+      setProducts(prev => {
+        const updated = [savedProd, ...prev.filter(p => p.id !== savedProd.id)];
+        safeStorageSet('tt_products', updated);
+        return updated;
+      });
+      showToast(`Published live drop: ${savedProd.name}`, 'success');
+      return { success: true, data: savedProd };
+    } catch {
+      showToast('Server connection failed — product was not published.', 'error');
+      return { success: false };
+    }
   };
 
-  const restockProduct = (id, amount = 20) => {
-    setProducts(prev =>
-      prev.map(p => (p.id === id ? { ...p, stock: (p.stock || 0) + amount } : p))
-    );
-    showToast(`Restocked +${amount} units successfully!`, 'success');
+  const updateProduct = async (id, updatedFields) => {
+    try {
+      const res = await fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updatedFields)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json?.message || 'Failed to update product on server — please sign in to Admin again.', 'error');
+        return { success: false };
+      }
+      setProducts(prev => {
+        const updated = prev.map(p => (p.id === id ? { ...p, ...(json.data || updatedFields) } : p));
+        safeStorageSet('tt_products', updated);
+        return updated;
+      });
+      showToast('Product specifications updated live!', 'success');
+      return { success: true };
+    } catch {
+      showToast('Server connection failed — product changes not saved.', 'error');
+      return { success: false };
+    }
+  };
 
-    fetch(`/api/products/${id}/restock`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ amount })
-    }).catch(() => {});
+  const deleteProduct = async (id) => {
+    try {
+      const res = await fetch(`/api/products/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json?.message || 'Failed to delete product — please sign in to Admin again.', 'error');
+        return { success: false };
+      }
+      setProducts(prev => {
+        const filtered = prev.filter(p => p.id !== id);
+        safeStorageSet('tt_products', filtered);
+        return filtered;
+      });
+      try {
+        const deletedIds = JSON.parse(localStorage.getItem('tt_deleted_product_ids') || '[]');
+        if (!deletedIds.includes(id)) {
+          deletedIds.push(id);
+          localStorage.setItem('tt_deleted_product_ids', JSON.stringify(deletedIds));
+        }
+      } catch {}
+      showToast('Product removed from live catalog', 'info');
+      return { success: true };
+    } catch {
+      showToast('Server connection failed — could not delete product.', 'error');
+      return { success: false };
+    }
+  };
+
+  const restockProduct = async (id, amount = 20) => {
+    try {
+      const res = await fetch(`/api/products/${id}/restock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ amount })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json?.message || 'Restock failed — please check Admin login.', 'error');
+        return { success: false };
+      }
+      setProducts(prev => {
+        const updated = prev.map(p => (p.id === id ? { ...p, stock: json.data?.stock ?? ((p.stock || 0) + amount) } : p));
+        safeStorageSet('tt_products', updated);
+        return updated;
+      });
+      showToast(`Restocked +${amount} units on live store!`, 'success');
+      return { success: true };
+    } catch {
+      showToast('Server connection failed — restock not saved.', 'error');
+      return { success: false };
+    }
   };
 
   const buildCustomerConfirmedWhatsAppUrl = (order) => {

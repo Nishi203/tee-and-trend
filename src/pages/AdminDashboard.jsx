@@ -293,35 +293,31 @@ export const AdminDashboard = () => {
     try {
       // Compress user image (reduces 10MB phone camera shots to ~40KB Web-optimized JPEGs)
       const compressedBase64 = await compressImageFile(file, 800, 1000, 0.72);
-      try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            filename: file.name.replace(/\.[^/.]+$/, "") + ".jpeg",
-            data: compressedBase64
-          })
-        });
-        const json = await res.json();
-        if (json.success && (json.path || json.url)) {
-          setNewProductForm(prev => ({ ...prev, imageUrl: json.path || json.url }));
-          showToast('Image uploaded and saved to server!', 'success');
-          setIsUploadingImage(false);
-          return;
-        }
-      } catch {
-        // Fallback to offline compressed base64
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          filename: file.name.replace(/\.[^/.]+$/, "") + ".jpeg",
+          data: compressedBase64
+        })
+      });
+      const json = await res.json();
+      if (res.ok && json.success && (json.url || json.path)) {
+        setNewProductForm(prev => ({ ...prev, imageUrl: json.url || json.path }));
+        showToast('Image uploaded and saved to server!', 'success');
+      } else {
+        showToast(json?.message || 'Failed to upload product image — please log in to Admin again.', 'error');
       }
-      setNewProductForm(prev => ({ ...prev, imageUrl: compressedBase64 }));
-      showToast('Image compressed & attached successfully!', 'success');
-    } catch (err) {
-      showToast('Failed to process uploaded image', 'error');
+    } catch {
+      showToast('Failed to upload image. Check server connection.', 'error');
     } finally {
       setIsUploadingImage(false);
+      e.target.value = '';
     }
   };
 
-  const handleSaveNewProduct = (e) => {
+  const handleSaveNewProduct = async (e) => {
     e.preventDefault();
     if (!newProductForm.name.trim()) {
       showToast('Product name is required.', 'error');
@@ -348,8 +344,9 @@ export const AdminDashboard = () => {
 
     const resolvedImage = newProductForm.imageUrl;
 
+    let result;
     if (editingProduct) {
-      updateProduct(editingProduct.id, {
+      result = await updateProduct(editingProduct.id, {
         name: newProductForm.name.trim(),
         category: resolvedCategory,
         fit: newProductForm.fit,
@@ -365,9 +362,11 @@ export const AdminDashboard = () => {
         isNewDrop: newProductForm.isNewDrop,
         isBestSeller: newProductForm.isBestSeller
       });
-      setEditingProduct(null);
+      if (result?.success) {
+        setEditingProduct(null);
+      }
     } else {
-      addProduct({
+      result = await addProduct({
         name: newProductForm.name.trim(),
         category: resolvedCategory,
         fit: newProductForm.fit,
@@ -386,8 +385,10 @@ export const AdminDashboard = () => {
       });
     }
 
-    setIsAddProductOpen(false);
-    setNewProductForm(initialFormState);
+    if (result?.success) {
+      setIsAddProductOpen(false);
+      setNewProductForm(initialFormState);
+    }
   };
 
   const handleEditClick = (p) => {
@@ -542,6 +543,16 @@ export const AdminDashboard = () => {
 
       {/* 2. MAIN VIEW CONTAINER */}
       <main className="flex-1 p-4 sm:p-7 overflow-y-auto">
+        {systemStatus && systemStatus.nodeEnv === 'production' && !systemStatus.databasePersistent && (
+          <div className="mb-5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-start space-x-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-amber-300">PostgreSQL Database Not Connected Yet:</strong> On Vercel, added products, uploaded QR codes, and orders stay temporary until you connect Neon/Postgres (<code className="font-mono text-amber-300">DATABASE_URL</code>) in Vercel → Storage and Redeploy.
+              </span>
+            </div>
+          </div>
+        )}
         
         {/* TOP BAR */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 mb-6 border-b border-[#1C212D]">
