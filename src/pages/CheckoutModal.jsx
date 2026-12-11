@@ -51,8 +51,16 @@ export const CheckoutModal = () => {
   const [paymentMode, setPaymentMode] = useState('upi_qr'); // 'upi_qr' | 'razorpay'
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  // Default to false so Dynamic Pre-filled QR is active — customer never needs to type the amount!
-  const [useOfficialQr, setUseOfficialQr] = useState(false);
+  // Show custom uploaded merchant QR if owner replaced the default QR; otherwise show ₹-prefilled dynamic QR
+  const hasCustomQr = Boolean(
+    adminData?.settings?.qrCodeImage &&
+    adminData.settings.qrCodeImage !== '/images/upi-qr-code.jpeg'
+  );
+  const [useOfficialQr, setUseOfficialQr] = useState(hasCustomQr);
+
+  useEffect(() => {
+    setUseOfficialQr(Boolean(adminData?.settings?.qrCodeImage && adminData.settings.qrCodeImage !== '/images/upi-qr-code.jpeg'));
+  }, [adminData?.settings?.qrCodeImage]);
 
   // Verified Payment State (NO UTR box — uses Auto-Verified Razorpay QR Polling OR Payment Screenshot Upload)
   const [qrSession, setQrSession] = useState(null); // { mode: 'razorpay_qr' | 'direct_sbi_screenshot', qrId, imageUrl }

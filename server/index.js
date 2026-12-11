@@ -271,12 +271,60 @@ app.get(['/images/:filename', '/api/images/:filename'], async (req, res, next) =
 });
 
 // ==================== STRICT ADMIN AUTHORIZATION ====================
+const parseCookies = (cookieHeader = '') => {
+  const cookies = {};
+  String(cookieHeader || '').split(';').forEach(part => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      try { cookies[k] = decodeURIComponent(v); } catch { cookies[k] = v; }
+    }
+  });
+  return cookies;
+};
+
+const createAdminAuthCookie = (email) => {
+  const payload = {
+    email: String(email || '').toLowerCase(),
+    role: 'OWNER',
+    exp: Date.now() + 8 * 60 * 60 * 1000
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+};
+
+const verifyAdminAuthCookie = (req) => {
+  const token = parseCookies(req.headers?.cookie).tt_admin_token;
+  if (!token || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!payload || Date.now() > Number(payload.exp)) return null;
+    const em = String(payload.email || '').toLowerCase();
+    if (em === ADMIN_EMAIL.toLowerCase() || em === ADMIN_BACKUP_EMAIL.toLowerCase()) {
+      return em;
+    }
+  } catch {}
+  return null;
+};
+
 const requireAdmin = (req, res, next) => {
-  if (
-    req.session && 
-    req.session.isAdmin && 
-    (req.session.adminEmail === ADMIN_EMAIL || req.session.adminEmail === ADMIN_BACKUP_EMAIL)
-  ) {
+  const sessionEmail = String(req.session?.adminEmail || '').toLowerCase();
+  const hasSessionAdmin = Boolean(
+    req.session &&
+    req.session.isAdmin &&
+    (sessionEmail === ADMIN_EMAIL.toLowerCase() || sessionEmail === ADMIN_BACKUP_EMAIL.toLowerCase())
+  );
+  const cookieAdminEmail = verifyAdminAuthCookie(req);
+
+  if (hasSessionAdmin || cookieAdminEmail) {
     return next();
   }
   return res.status(403).json({
@@ -1374,6 +1422,15 @@ app.post('/api/auth/admin/login', loginLimiter, async (req, res) => {
     return res.status(401).json({ success: false, message: 'Invalid administrator credentials.' });
   }
 
+  // Set stateless HMAC-signed HTTP-only admin cookie (works across serverless instances too)
+  const adminToken = createAdminAuthCookie(normalizedEmail);
+  res.cookie('tt_admin_token', adminToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 8 * 60 * 60 * 1000
+  });
+
   // Set secure HTTP-only session
   req.session.isAdmin = true;
   req.session.adminEmail = normalizedEmail;
@@ -1382,8 +1439,7 @@ app.post('/api/auth/admin/login', loginLimiter, async (req, res) => {
 
   req.session.save((err) => {
     if (err) {
-      console.error('Session save error:', err);
-      return res.status(500).json({ success: false, message: 'Failed to initialize session' });
+      console.error('Session save warning:', err);
     }
     res.json({
       success: true,
@@ -1399,17 +1455,22 @@ app.post('/api/auth/admin/login', loginLimiter, async (req, res) => {
 
 // GET /api/auth/admin/status
 app.get('/api/auth/admin/status', (req, res) => {
-  if (
-    req.session && 
-    req.session.isAdmin && 
-    (req.session.adminEmail === ADMIN_EMAIL || req.session.adminEmail === ADMIN_BACKUP_EMAIL)
-  ) {
+  const sessionEmail = String(req.session?.adminEmail || '').toLowerCase();
+  const hasSessionAdmin = Boolean(
+    req.session &&
+    req.session.isAdmin &&
+    (sessionEmail === ADMIN_EMAIL.toLowerCase() || sessionEmail === ADMIN_BACKUP_EMAIL.toLowerCase())
+  );
+  const cookieAdminEmail = verifyAdminAuthCookie(req);
+  const verifiedEmail = hasSessionAdmin ? sessionEmail : cookieAdminEmail;
+
+  if (verifiedEmail) {
     return res.json({
       success: true,
       isAuthenticated: true,
       admin: {
         name: 'Raj Solanki',
-        email: req.session.adminEmail,
+        email: verifiedEmail,
         role: 'OWNER'
       }
     });
@@ -1419,6 +1480,7 @@ app.get('/api/auth/admin/status', (req, res) => {
 
 // POST /api/auth/admin/logout
 app.post('/api/auth/admin/logout', (req, res) => {
+  res.clearCookie('tt_admin_token');
   if (req.session) {
     req.session.destroy(() => {
       res.clearCookie('tt_session');
@@ -2647,6 +2709,11 @@ app.get('/api/settings', (req, res) => {
 app.put('/api/settings', requireAdmin, (req, res) => {
   const db = readDB();
   const incoming = { ...req.body };
+  delete incoming.razorpaySecretConfigured;
+  delete incoming.callmebotConfigured;
+  delete incoming.ownerWhatsappAutoEnabled;
+  delete incoming.whatsappAutoEnabled;
+  delete incoming.smsAutoEnabled;
   if (incoming.razorpayKeySecret === '') {
     delete incoming.razorpayKeySecret;
   }
@@ -2657,13 +2724,21 @@ app.put('/api/settings', requireAdmin, (req, res) => {
   writeDB(db);
 
   const { razorpayKeySecret, callmebotApiKey, ...safeSettings } = db.settings || {};
+  const whatsappAuto = Boolean(
+    (process.env.WHATSAPP_CLOUD_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) ||
+    (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM) ||
+    process.env.WHATSAPP_WEBHOOK_URL
+  );
   res.json({
     success: true,
     message: 'Store settings saved',
     data: {
       ...safeSettings,
       razorpaySecretConfigured: Boolean(process.env.RAZORPAY_KEY_SECRET || razorpayKeySecret),
-      callmebotConfigured: Boolean(process.env.OWNER_CALLMEBOT_APIKEY || callmebotApiKey)
+      callmebotConfigured: Boolean(process.env.OWNER_CALLMEBOT_APIKEY || callmebotApiKey),
+      ownerWhatsappAutoEnabled: Boolean(whatsappAuto || process.env.OWNER_CALLMEBOT_APIKEY || process.env.OWNER_WHATSAPP_WEBHOOK_URL || callmebotApiKey),
+      whatsappAutoEnabled: whatsappAuto,
+      smsAutoEnabled: Boolean(process.env.FAST2SMS_API_KEY)
     }
   });
 });

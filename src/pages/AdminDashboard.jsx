@@ -106,6 +106,7 @@ export const AdminDashboard = () => {
   }));
 
   const [isUploadingQr, setIsUploadingQr] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
 
   const handleQrUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -113,26 +114,26 @@ export const AdminDashboard = () => {
     setIsUploadingQr(true);
     try {
       const compressedBase64 = await compressImageFile(file, 600, 600, 0.8);
-      try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ filename: `merchant_qr_${Date.now()}.jpeg`, data: compressedBase64 })
-        });
-        const json = await res.json();
-        if (json.success && (json.path || json.url)) {
-          setSettingsForm(prev => ({ ...prev, qrCodeImage: json.path || json.url }));
-          showToast('Merchant QR code updated!', 'success');
-          setIsUploadingQr(false);
-          return;
-        }
-      } catch {}
-      setSettingsForm(prev => ({ ...prev, qrCodeImage: compressedBase64 }));
-      showToast('Merchant QR code attached!', 'success');
-    } catch (err) {
-      showToast('Failed to process QR image', 'error');
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ filename: `merchant_qr_${Date.now()}.jpeg`, data: compressedBase64 })
+      });
+      const json = await res.json();
+      if (res.ok && json.success && (json.url || json.path)) {
+        const uploadedQrUrl = json.url || json.path;
+        const nextSettings = { ...settingsForm, qrCodeImage: uploadedQrUrl };
+        setSettingsForm(nextSettings);
+        await updateSettings(nextSettings);
+      } else {
+        showToast(json?.message || 'Could not upload QR image — please log in to Admin again.', 'error');
+      }
+    } catch {
+      showToast('Failed to upload QR image. Check server connection.', 'error');
     } finally {
       setIsUploadingQr(false);
+      e.target.value = '';
     }
   };
 
@@ -200,6 +201,18 @@ export const AdminDashboard = () => {
     const interval = setInterval(fetchNotifications, 10000);
     return () => clearInterval(interval);
   }, []);
+
+  // Keep settingsForm synced whenever saved backend settings hydrate/change
+  useEffect(() => {
+    if (adminData?.settings && Object.keys(adminData.settings).length > 0) {
+      setSettingsForm(prev => ({
+        ...prev,
+        ...adminData.settings,
+        razorpayKeySecret: '',
+        callmebotApiKey: ''
+      }));
+    }
+  }, [adminData?.settings]);
 
   // Compute Live Real Analytics (Zero Dummy Data)
   const realTotalRevenue = useMemo(() => {
@@ -406,9 +419,12 @@ export const AdminDashboard = () => {
     setIsAddProductOpen(true);
   };
 
-  const handleSaveSettings = (e) => {
-    e.preventDefault();
-    updateSettings(settingsForm);
+  const handleSaveSettings = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    setIsSavingSettings(true);
+    await updateSettings(settingsForm);
+    setIsSavingSettings(false);
+    fetchSystemStatus();
   };
 
   const handleTriggerTestEmail = async () => {
@@ -795,11 +811,12 @@ export const AdminDashboard = () => {
 
               <button
                 type="button"
+                disabled={isSavingSettings}
                 onClick={handleSaveSettings}
-                className="py-2.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center space-x-2"
+                className="py-2.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center space-x-2 disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
-                <span>Save &amp; Activate Now</span>
+                <span>{isSavingSettings ? 'Saving...' : 'Save & Activate Now'}</span>
               </button>
             </div>
 
@@ -910,9 +927,10 @@ export const AdminDashboard = () => {
                   <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSettingsForm(prev => ({ ...prev, qrCodeImage: '/images/upi-qr-code.jpeg' }));
-                        showToast('Restored to WhatsApp QR image (/images/upi-qr-code.jpeg)!', 'info');
+                      onClick={async () => {
+                        const next = { ...settingsForm, qrCodeImage: '/images/upi-qr-code.jpeg' };
+                        setSettingsForm(next);
+                        await updateSettings(next);
                       }}
                       className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#1F2633] border border-[#2B3545] text-zinc-300 font-mono transition-colors"
                     >
@@ -920,10 +938,11 @@ export const AdminDashboard = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         const dynamicUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(`upi://pay?pa=${settingsForm.upiId || 'rajsolanki23726@oksbi'}&pn=${encodeURIComponent(settingsForm.payeeName || 'TEE AND TREND')}&cu=INR`)}`;
-                        setSettingsForm(prev => ({ ...prev, qrCodeImage: dynamicUrl }));
-                        showToast('Generated dynamic QR code for ' + settingsForm.upiId, 'info');
+                        const next = { ...settingsForm, qrCodeImage: dynamicUrl };
+                        setSettingsForm(next);
+                        await updateSettings(next);
                       }}
                       className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#1F2633] border border-[#2B3545] text-zinc-300 font-mono transition-colors"
                     >
@@ -935,11 +954,12 @@ export const AdminDashboard = () => {
                 {/* Big Save Button */}
                 <button
                   type="button"
+                  disabled={isSavingSettings}
                   onClick={handleSaveSettings}
-                  className="w-full py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm uppercase tracking-wider transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center space-x-2"
+                  className="w-full py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm uppercase tracking-wider transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center space-x-2 disabled:opacity-60"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Save &amp; Apply All UPI / QR Changes</span>
+                  <span>{isSavingSettings ? 'Saving Changes...' : 'Save & Apply All UPI / QR Changes'}</span>
                 </button>
               </div>
 

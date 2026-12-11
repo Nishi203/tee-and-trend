@@ -875,14 +875,6 @@ _TEE & TREND — Wear Your Vibe._`;
   };
 
   const updateSettings = async (newSettings) => {
-    setAdminData(prev => {
-      const merged = { ...prev.settings, ...newSettings };
-      const updated = { ...prev, settings: merged };
-      localStorage.setItem('tt_admin', JSON.stringify(updated));
-      return updated;
-    });
-    showToast('UPI ID & Store Settings updated and live on storefront!', 'success');
-
     try {
       const res = await fetch('/api/settings', {
         method: 'PUT',
@@ -891,10 +883,21 @@ _TEE & TREND — Wear Your Vibe._`;
         body: JSON.stringify(newSettings)
       });
       const json = await res.json();
-      if (json.success && json.data) {
-        setAdminData(prev => ({ ...prev, settings: json.data }));
+      if (!res.ok || !json.success || !json.data) {
+        showToast(json?.message || 'Failed to save settings — please sign in to Admin again.', 'error');
+        return { success: false, message: json?.message || 'Save rejected by server' };
       }
-    } catch {}
+      setAdminData(prev => {
+        const updated = { ...prev, settings: json.data };
+        safeStorageSet('tt_admin', updated);
+        return updated;
+      });
+      showToast('UPI ID, QR & Store Settings saved and live on storefront!', 'success');
+      return { success: true, data: json.data };
+    } catch {
+      showToast('Server connection error — could not save settings.', 'error');
+      return { success: false, message: 'Network error' };
+    }
   };
 
   const placeOrder = async (orderInfo) => {
