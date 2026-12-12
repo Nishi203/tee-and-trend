@@ -289,51 +289,18 @@ export const StoreProvider = ({ children }) => {
   useEffect(() => {
     let isMounted = true;
 
-    fetch('/api/products')
+    fetch('/api/products', { cache: 'no-store' })
       .then(res => res.json())
       .then(json => {
         if (!isMounted) return;
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          let deletedIds = [];
-          try {
-            deletedIds = JSON.parse(localStorage.getItem('tt_deleted_product_ids') || '[]');
-          } catch {}
-
-          const serverProducts = json.data.filter(p => !deletedIds.includes(p.id));
-          setProducts(prevProducts => {
-            const adminCached = localStorage.getItem('tt_admin_authenticated') === 'true';
-            if (!adminCached) {
-              safeStorageSet('tt_products', serverProducts);
-              return serverProducts;
-            }
-            const localOnly = prevProducts.filter(
-              lp => !deletedIds.includes(lp.id) && !serverProducts.some(sp => sp.id === lp.id)
-            );
-            if (localOnly.length > 0) {
-              localOnly.forEach(prod => {
-                fetch('/api/products', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  credentials: 'include',
-                  body: JSON.stringify(prod)
-                }).catch(() => {});
-              });
-            }
-            if (deletedIds.length > 0) {
-              deletedIds.forEach(delId => {
-                if (json.data.some(sp => sp.id === delId)) {
-                  fetch(`/api/products/${delId}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
-                }
-              });
-            }
-            const merged = [...localOnly, ...serverProducts];
-            safeStorageSet('tt_products', merged);
-            return merged;
-          });
+        if (json.success && Array.isArray(json.data)) {
+          try { localStorage.removeItem('tt_deleted_product_ids'); } catch {}
+          safeStorageSet('tt_products', json.data);
+          setProducts(json.data);
         }
       })
       .catch(() => {
-        // Backend offline, seamlessly rely on localStorage
+        // Backend offline, rely on localStorage cache
       });
 
     fetch('/api/orders')
@@ -350,7 +317,7 @@ export const StoreProvider = ({ children }) => {
       })
       .catch(() => {});
 
-    fetch('/api/settings')
+    fetch('/api/settings', { cache: 'no-store' })
       .then(res => res.json())
       .then(json => {
         if (!isMounted) return;
@@ -742,13 +709,6 @@ export const StoreProvider = ({ children }) => {
         safeStorageSet('tt_products', filtered);
         return filtered;
       });
-      try {
-        const deletedIds = JSON.parse(localStorage.getItem('tt_deleted_product_ids') || '[]');
-        if (!deletedIds.includes(id)) {
-          deletedIds.push(id);
-          localStorage.setItem('tt_deleted_product_ids', JSON.stringify(deletedIds));
-        }
-      } catch {}
       showToast('Product removed from live catalog', 'info');
       return { success: true };
     } catch {

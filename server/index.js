@@ -1657,6 +1657,7 @@ app.post('/api/auth/customer/logout', (req, res) => {
 // ==================== PRODUCTS API ====================
 // GET /api/products (Public)
 app.get('/api/products', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const db = readDB();
   let { category, fit, search, sort } = req.query;
   let result = [...db.products];
@@ -2725,6 +2726,7 @@ app.get('/api/admin/system-status', requireAdmin, (req, res) => {
 // ==================== STORE SETTINGS API ====================
 // GET /api/settings (Public - Storefront needs UPI ID and basic settings, never expose secrets)
 app.get('/api/settings', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const db = readDB();
   const { razorpayKeySecret, callmebotApiKey, ...safeSettings } = db.settings || {};
   const whatsappAuto = Boolean(
