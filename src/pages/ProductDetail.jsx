@@ -71,6 +71,25 @@ export const ProductDetail = () => {
   }
 
   const isFavorited = isInWishlist(selectedProduct.id);
+  const colorOptions = Array.isArray(selectedProduct.colors) && selectedProduct.colors.length > 0
+    ? selectedProduct.colors
+    : [];
+  const productGalleryImages = colorOptions.some(c => c.image)
+    ? Array.from(new Set([
+        ...colorOptions.map(c => c.image).filter(Boolean),
+        ...(selectedProduct.images || [])
+      ]))
+    : (selectedProduct.images && selectedProduct.images.length > 0 ? selectedProduct.images : ['/images/tee-f1-beige.jpeg']);
+
+  const handleSelectColorSwatch = (clr, idx) => {
+    setSelectedColor(clr.name);
+    if (clr.image) {
+      const targetIdx = productGalleryImages.indexOf(clr.image);
+      setActiveImageIndex(targetIdx >= 0 ? targetIdx : Math.min(idx, productGalleryImages.length - 1));
+    } else if (idx < productGalleryImages.length) {
+      setActiveImageIndex(idx);
+    }
+  };
 
   const handleCheckPincode = (e) => {
     e.preventDefault();
@@ -134,10 +153,14 @@ export const ProductDetail = () => {
             
             {/* Thumbnails */}
             <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto scrollbar-none">
-              {(selectedProduct.images || ['/images/tee-f1-beige.jpeg']).map((img, idx) => (
+              {productGalleryImages.map((img, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
+                  onClick={() => {
+                    setActiveImageIndex(idx);
+                    const matchedClr = colorOptions.find(c => c.image === img);
+                    if (matchedClr) setSelectedColor(matchedClr.name);
+                  }}
                   className={`w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden border-2 transition-all flex-shrink-0 bg-zinc-100 ${
                     activeImageIndex === idx ? 'border-zinc-950 shadow-md ring-2 ring-zinc-200' : 'border-zinc-200 hover:border-zinc-400 opacity-75 hover:opacity-100'
                   }`}
@@ -147,15 +170,23 @@ export const ProductDetail = () => {
               ))}
             </div>
 
-            {/* Main High-Res Preview */}
+            {/* Main High-Res Swipeable Preview */}
             <div className="flex-1">
               <div className="relative aspect-[3/4] rounded-3xl overflow-hidden bg-zinc-100 border border-zinc-200 shadow-md group">
-                <img
-                  src={selectedProduct.images?.[activeImageIndex] || selectedProduct.images?.[0] || '/images/tee-f1-beige.jpeg'}
-                  alt={selectedProduct.name}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                  onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
-                />
+                <div
+                  className="flex h-full w-full transition-transform duration-300 ease-out"
+                  style={{ transform: `translateX(-${Math.min(activeImageIndex, productGalleryImages.length - 1) * 100}%)` }}
+                >
+                  {productGalleryImages.map((imgSrc, idx) => (
+                    <img
+                      key={idx}
+                      src={imgSrc}
+                      alt={`${selectedProduct.name} ${idx + 1}`}
+                      className="w-full h-full object-cover object-center flex-shrink-0 transition-transform duration-700 group-hover:scale-105"
+                      onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                    />
+                  ))}
+                </div>
 
                 {/* Top Badges */}
                 <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10 pointer-events-none">
@@ -242,6 +273,43 @@ export const ProductDetail = () => {
             <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
               {selectedProduct.description || "High-density luxury streetwear crafted from 100% bio-washed combed cotton with reinforced collar and tailored drop-shoulder seams."}
             </p>
+
+            {/* COLOR SWATCH SELECTOR (Swipes Photo Per Color) */}
+            {colorOptions.length > 0 && (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono font-bold uppercase tracking-wider text-zinc-900">
+                    Select Color: <span className="text-emerald-700">{selectedColor}</span>
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {colorOptions.length} {colorOptions.length === 1 ? 'Shade' : 'Shades'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  {colorOptions.map((clr, idx) => {
+                    const isSelected = selectedColor === clr.name;
+                    return (
+                      <button
+                        key={`${clr.name}-${idx}`}
+                        type="button"
+                        onClick={() => handleSelectColorSwatch(clr, idx)}
+                        className={`flex items-center space-x-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                          isSelected
+                            ? 'bg-zinc-950 text-white border-zinc-950 shadow-md ring-2 ring-zinc-300'
+                            : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border-zinc-200'
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full border border-zinc-300 flex-shrink-0"
+                          style={{ backgroundColor: clr.hex || '#111111' }}
+                        />
+                        <span>{clr.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* SIZE SELECTOR WITH SIZE GUIDE MODAL */}
             <div className="space-y-3 pt-2">

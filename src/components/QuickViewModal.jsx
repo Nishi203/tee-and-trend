@@ -17,6 +17,7 @@ export const QuickViewModal = () => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState('L');
   const [selectedColor, setSelectedColor] = useState('Standard');
+  const [selectedColorIndex, setSelectedColorIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
   React.useEffect(() => {
@@ -24,6 +25,7 @@ export const QuickViewModal = () => {
       setActiveImageIndex(0);
       setSelectedSize(quickViewProduct.sizes?.[0] || 'L');
       setSelectedColor(quickViewProduct.colors?.[0]?.name || 'Standard');
+      setSelectedColorIndex(0);
       setQuantity(1);
     }
   }, [quickViewProduct]);
@@ -31,6 +33,23 @@ export const QuickViewModal = () => {
   if (!quickViewProduct) return null;
 
   const isFavorited = isInWishlist(quickViewProduct.id);
+  const colorOptions = Array.isArray(quickViewProduct.colors) && quickViewProduct.colors.length > 0
+    ? quickViewProduct.colors
+    : [];
+  const galleryImages = colorOptions.some(c => c.image)
+    ? colorOptions.map((c, idx) => c.image || quickViewProduct.images?.[idx] || quickViewProduct.images?.[0] || '/images/tee-f1-beige.jpeg')
+    : (quickViewProduct.images && quickViewProduct.images.length > 0 ? quickViewProduct.images : ['/images/tee-f1-beige.jpeg']);
+
+  const handleSelectColor = (clr, idx) => {
+    setSelectedColor(clr.name);
+    setSelectedColorIndex(idx);
+    if (clr.image) {
+      const matchIdx = galleryImages.indexOf(clr.image);
+      setActiveImageIndex(matchIdx >= 0 ? matchIdx : idx);
+    } else if (idx < galleryImages.length) {
+      setActiveImageIndex(idx);
+    }
+  };
 
   const handleAdd = () => {
     addToCart(quickViewProduct, selectedSize, selectedColor, quantity);
@@ -65,21 +84,35 @@ export const QuickViewModal = () => {
           {/* IMAGE COLUMN */}
           <div className="bg-zinc-50 border-r border-zinc-100 p-5 flex flex-col gap-3">
             <div className="aspect-[3/4] rounded-xl overflow-hidden bg-white border border-zinc-100">
-              <img
-                src={quickViewProduct.images?.[activeImageIndex] || quickViewProduct.images?.[0] || '/images/tee-f1-beige.jpeg'}
-                alt={quickViewProduct.name}
-                className="w-full h-full object-cover object-center"
-                onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
-              />
+              <div
+                className="flex h-full w-full transition-transform duration-300 ease-out"
+                style={{ transform: `translateX(-${Math.min(activeImageIndex, galleryImages.length - 1) * 100}%)` }}
+              >
+                {galleryImages.map((imgSrc, idx) => (
+                  <img
+                    key={idx}
+                    src={imgSrc}
+                    alt={`${quickViewProduct.name} ${idx + 1}`}
+                    className="w-full h-full object-cover object-center flex-shrink-0"
+                    onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                  />
+                ))}
+              </div>
             </div>
 
             {/* Thumbnails */}
-            {quickViewProduct.images?.length > 1 && (
+            {galleryImages.length > 1 && (
               <div className="flex space-x-2 overflow-x-auto">
-                {quickViewProduct.images.map((img, idx) => (
+                {galleryImages.map((img, idx) => (
                   <button
                     key={idx}
-                    onClick={() => setActiveImageIndex(idx)}
+                    onClick={() => {
+                      setActiveImageIndex(idx);
+                      if (colorOptions[idx]) {
+                        setSelectedColor(colorOptions[idx].name);
+                        setSelectedColorIndex(idx);
+                      }
+                    }}
                     className={`w-14 h-16 rounded-lg overflow-hidden border-2 transition-all flex-shrink-0 ${
                       activeImageIndex === idx ? 'border-zinc-900' : 'border-zinc-200 hover:border-zinc-400'
                     }`}
@@ -130,6 +163,40 @@ export const QuickViewModal = () => {
                   </span>
                 )}
               </div>
+
+              {/* Colors */}
+              {colorOptions.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-mono font-bold text-zinc-700 uppercase tracking-widest">
+                      Color: <span className="text-zinc-950">{selectedColor}</span>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {colorOptions.map((clr, idx) => {
+                      const isSel = selectedColorIndex === idx || selectedColor === clr.name;
+                      return (
+                        <button
+                          key={`${clr.name}-${idx}`}
+                          type="button"
+                          onClick={() => handleSelectColor(clr, idx)}
+                          className={`flex items-center space-x-2 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
+                            isSel
+                              ? 'border-zinc-950 bg-zinc-950 text-white shadow-xs'
+                              : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-700'
+                          }`}
+                        >
+                          <span
+                            className="w-4 h-4 rounded-full border border-zinc-300 flex-shrink-0"
+                            style={{ backgroundColor: clr.hex || '#111111' }}
+                          />
+                          <span>{clr.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Sizes */}
               <div>

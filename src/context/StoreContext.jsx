@@ -365,7 +365,8 @@ export const StoreProvider = ({ children }) => {
             : item
         );
       } else {
-        const itemImage = (product.images && product.images[0]) || '/images/tee-f1-beige.jpeg';
+        const matchedColor = (product.colors || []).find(c => c.name === selectedColor);
+        const itemImage = matchedColor?.image || (product.images && product.images[0]) || '/images/tee-f1-beige.jpeg';
         updatedCart = [
           ...prevCart,
           {
@@ -900,7 +901,7 @@ _TEE & TREND — Wear Your Vibe._`;
     const orderTotal = orderInfo.total !== undefined ? Number(orderInfo.total) : (orderSubtotal + computedShipping);
     const orderItems = (orderInfo.items && orderInfo.items.length > 0)
       ? orderInfo.items
-      : cart.map(i => ({ name: i.name, size: i.size, qty: i.quantity, price: i.price }));
+      : cart.map(i => ({ name: i.name, size: i.size, color: i.color || 'Default', qty: i.quantity, price: i.price }));
     const totalQuantity = orderItems.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
 
     const newOrder = {

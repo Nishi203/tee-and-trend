@@ -16,8 +16,19 @@ export const ProductCard = ({ product }) => {
   } = useStore();
 
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || 'L');
+  const [selectedColorIndex, setSelectedColorIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [addedAnim, setAddedAnim] = useState(false);
+
+  const colorOptions = Array.isArray(product.colors) && product.colors.length > 0
+    ? product.colors
+    : [{ name: 'Default', hex: '#111111', image: product.images?.[0] || '/images/tee-f1-beige.jpeg' }];
+  const safeColorIdx = Math.min(selectedColorIndex, colorOptions.length - 1);
+  const activeColor = colorOptions[safeColorIdx] || colorOptions[0];
+  const primaryImage = product.images?.[0] || '/images/tee-f1-beige.jpeg';
+  const secondaryImage = product.images?.[1] || primaryImage;
+  const colorSlides = colorOptions.map((c, idx) => c.image || product.images?.[idx] || primaryImage);
+  const hasMultiColorSwipe = colorOptions.length > 1;
 
   const isFavorited = isInWishlist(product.id);
 
@@ -41,14 +52,14 @@ export const ProductCard = ({ product }) => {
 
   const handleAddToCart = (e) => {
     e.stopPropagation();
-    addToCart(product, selectedSize, product.colors?.[0]?.name, 1);
+    addToCart(product, selectedSize, activeColor?.name, 1);
     setAddedAnim(true);
     setTimeout(() => setAddedAnim(false), 1200);
   };
 
   const handleBuyNow = (e) => {
     e.stopPropagation();
-    addToCart(product, selectedSize, product.colors?.[0]?.name, 1);
+    addToCart(product, selectedSize, activeColor?.name, 1);
     
     // Check if customer is logged in
     if (!customerUser) {
@@ -61,9 +72,6 @@ export const ProductCard = ({ product }) => {
     setIsCheckoutOpen(true);
   };
 
-  const primaryImage = product.images?.[0] || '/images/tee-f1-beige.jpeg';
-  const secondaryImage = product.images?.[1] || primaryImage;
-
   return (
     <div 
       className="bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:border-zinc-400 hover:shadow-xl transition-all duration-300 flex flex-col group cursor-pointer"
@@ -74,28 +82,49 @@ export const ProductCard = ({ product }) => {
       {/* 1. PRODUCT IMAGE CONTAINER (Aspect Ratio 3:4) */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-zinc-100">
         
-        {/* Main Photo */}
-        <img
-          src={primaryImage}
-          alt={product.name}
-          className={`h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-105 ${
-            isHovered && product.images?.length > 1 ? 'opacity-0' : 'opacity-100'
-          }`}
-          onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
-          loading="lazy"
-        />
+        {/* Swipeable Per-Color Photo Track */}
+        {hasMultiColorSwipe ? (
+          <div
+            className="flex h-full w-full transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${safeColorIdx * 100}%)` }}
+          >
+            {colorSlides.map((slideSrc, idx) => (
+              <img
+                key={idx}
+                src={slideSrc}
+                alt={`${product.name} - ${colorOptions[idx]?.name || 'Color'}`}
+                className="h-full w-full object-cover object-center flex-shrink-0 transition-transform duration-500 ease-out group-hover:scale-105"
+                onError={(e) => { e.target.src = primaryImage; }}
+                loading="lazy"
+              />
+            ))}
+          </div>
+        ) : (
+          <>
+            {/* Main Photo */}
+            <img
+              src={colorSlides[0] || primaryImage}
+              alt={product.name}
+              className={`h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-105 ${
+                isHovered && product.images?.length > 1 ? 'opacity-0' : 'opacity-100'
+              }`}
+              onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+              loading="lazy"
+            />
 
-        {/* Secondary Angle / Back-Print on Hover */}
-        {product.images?.length > 1 && (
-          <img
-            src={secondaryImage}
-            alt={`${product.name} alternate angle`}
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-105 ${
-              isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-            }`}
-            onError={(e) => { e.target.src = primaryImage; }}
-            loading="lazy"
-          />
+            {/* Secondary Angle / Back-Print on Hover */}
+            {product.images?.length > 1 && (
+              <img
+                src={secondaryImage}
+                alt={`${product.name} alternate angle`}
+                className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-105 ${
+                  isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
+                onError={(e) => { e.target.src = primaryImage; }}
+                loading="lazy"
+              />
+            )}
+          </>
         )}
 
         {/* Top Badges Overlay */}
@@ -189,6 +218,36 @@ export const ProductCard = ({ product }) => {
               </span>
             )}
           </div>
+        </div>
+
+        {/* Color Swatch Selector (Click Icon to Swipe Photo) */}
+        <div className="pt-2 border-t border-zinc-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {colorOptions.map((clr, idx) => {
+              const isSelected = idx === safeColorIdx;
+              return (
+                <button
+                  key={`${clr.name}-${idx}`}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedColorIndex(idx);
+                  }}
+                  title={clr.name}
+                  aria-label={`Select color ${clr.name}`}
+                  className={`w-5 h-5 rounded-full border transition-all flex-shrink-0 ${
+                    isSelected
+                      ? 'border-zinc-950 ring-2 ring-offset-1 ring-zinc-950 scale-110'
+                      : 'border-zinc-300 hover:scale-110 opacity-85 hover:opacity-100'
+                  }`}
+                  style={{ backgroundColor: clr.hex || '#111111' }}
+                />
+              );
+            })}
+          </div>
+          <span className="text-[10px] font-mono text-zinc-500 truncate max-w-[100px]">
+            {activeColor?.name}
+          </span>
         </div>
 
         {/* Quick Size Selection Bar */}

@@ -63,8 +63,23 @@ export const AdminDashboard = () => {
   // Product Add/Edit Modal State
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
-  const [imageInputMode, setImageInputMode] = useState('library'); // 'library' | 'upload' | 'url'
+  const [imageInputMode, setImageInputMode] = useState('upload'); // 'library' | 'upload' | 'url'
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [activeColorIndex, setActiveColorIndex] = useState(0);
+
+  const presetColorSwatches = [
+    { name: 'Pitch Black', hex: '#111111' },
+    { name: 'Pure White', hex: '#ffffff' },
+    { name: 'Sand Beige', hex: '#d8cbb8' },
+    { name: 'Navy Blue', hex: '#152238' },
+    { name: 'Forest Green', hex: '#1e3d2f' },
+    { name: 'Burgundy Maroon', hex: '#5b1522' },
+    { name: 'Sky Blue', hex: '#9ec2e6' },
+    { name: 'Charcoal Grey', hex: '#3f3f46' },
+    { name: 'Olive Green', hex: '#4d5d3d' },
+    { name: 'Crimson Red', hex: '#dc2626' },
+    { name: 'Lavender', hex: '#c4b5fd' }
+  ];
 
   const initialFormState = {
     name: '',
@@ -78,6 +93,9 @@ export const AdminDashboard = () => {
     stock: 30,
     description: '',
     imageUrl: '/images/tee-f1-beige.jpeg',
+    colors: [
+      { name: 'Sand Beige', hex: '#d8cbb8', image: '/images/tee-f1-beige.jpeg' }
+    ],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     isTrending: false,
     isNewDrop: true,
@@ -285,6 +303,63 @@ export const AdminDashboard = () => {
     });
   };
 
+  const activeColorVariant =
+    newProductForm.colors?.[activeColorIndex] ||
+    newProductForm.colors?.[0] ||
+    { name: 'Default', hex: '#111111', image: newProductForm.imageUrl || '/images/tee-f1-beige.jpeg' };
+
+  const setActiveColorField = (field, value) => {
+    setNewProductForm(prev => {
+      const list = Array.isArray(prev.colors) && prev.colors.length > 0
+        ? [...prev.colors]
+        : [{ name: 'Default', hex: '#111111', image: prev.imageUrl || '/images/tee-f1-beige.jpeg' }];
+      const idx = Math.min(activeColorIndex, list.length - 1);
+      list[idx] = { ...list[idx], [field]: value };
+      return {
+        ...prev,
+        colors: list,
+        imageUrl: field === 'image' ? value : (list[0]?.image || prev.imageUrl)
+      };
+    });
+  };
+
+  const handleAddColorVariant = () => {
+    setNewProductForm(prev => {
+      const existing = Array.isArray(prev.colors) ? prev.colors : [];
+      const unusedPreset = presetColorSwatches.find(
+        sw => !existing.some(ec => ec.name.toLowerCase() === sw.name.toLowerCase())
+      ) || { name: `Color ${existing.length + 1}`, hex: '#3f3f46' };
+      const nextList = [
+        ...existing,
+        {
+          name: unusedPreset.name,
+          hex: unusedPreset.hex,
+          image: existing[activeColorIndex]?.image || prev.imageUrl || '/images/tee-f1-beige.jpeg'
+        }
+      ];
+      setActiveColorIndex(nextList.length - 1);
+      return { ...prev, colors: nextList };
+    });
+  };
+
+  const handleRemoveColorVariant = (idxToRemove) => {
+    setNewProductForm(prev => {
+      const existing = Array.isArray(prev.colors) ? prev.colors : [];
+      if (existing.length <= 1) {
+        showToast('At least one color variant is required.', 'info');
+        return prev;
+      }
+      const nextList = existing.filter((_, i) => i !== idxToRemove);
+      const nextIdx = Math.max(0, Math.min(activeColorIndex, nextList.length - 1));
+      setActiveColorIndex(nextIdx);
+      return {
+        ...prev,
+        colors: nextList,
+        imageUrl: nextList[0]?.image || prev.imageUrl
+      };
+    });
+  };
+
   const handleImageFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -304,8 +379,9 @@ export const AdminDashboard = () => {
       });
       const json = await res.json();
       if (res.ok && json.success && (json.url || json.path)) {
-        setNewProductForm(prev => ({ ...prev, imageUrl: json.url || json.path }));
-        showToast('Image uploaded and saved to server!', 'success');
+        const uploadedUrl = json.url || json.path;
+        setActiveColorField('image', uploadedUrl);
+        showToast(`Photo uploaded for ${activeColorVariant.name}!`, 'success');
       } else {
         showToast(json?.message || 'Failed to upload product image — please log in to Admin again.', 'error');
       }
@@ -333,16 +409,37 @@ export const AdminDashboard = () => {
       showToast('Actual lower price must be less than the cut-out MRP price.', 'error');
       return;
     }
-    if (!newProductForm.imageUrl) {
-      showToast('Please select or upload a product image.', 'error');
-      return;
+
+    const rawColors = Array.isArray(newProductForm.colors) && newProductForm.colors.length > 0
+      ? newProductForm.colors
+      : [{ name: 'Default', hex: '#111111', image: newProductForm.imageUrl }];
+
+    for (let i = 0; i < rawColors.length; i++) {
+      if (!String(rawColors[i].name || '').trim()) {
+        showToast(`Please enter a name for Color #${i + 1}.`, 'error');
+        setActiveColorIndex(i);
+        return;
+      }
+      if (!String(rawColors[i].image || '').trim()) {
+        showToast(`Please upload or select a photo for "${rawColors[i].name}".`, 'error');
+        setActiveColorIndex(i);
+        return;
+      }
     }
+
+    const normalizedColors = rawColors.map(c => ({
+      name: c.name.trim(),
+      hex: c.hex || '#111111',
+      image: c.image
+    }));
+    const uniqueImages = Array.from(new Set(normalizedColors.map(c => c.image).filter(Boolean)));
+    const resolvedImages = uniqueImages.length > 0
+      ? uniqueImages
+      : [newProductForm.imageUrl || '/images/tee-f1-beige.jpeg'];
 
     const resolvedCategory = newProductForm.category === 'Custom'
       ? (newProductForm.customCategory.trim() || 'General')
       : newProductForm.category;
-
-    const resolvedImage = newProductForm.imageUrl;
 
     let result;
     if (editingProduct) {
@@ -357,7 +454,8 @@ export const AdminDashboard = () => {
         stock: Number(newProductForm.stock),
         description: newProductForm.description,
         sizes: newProductForm.sizes,
-        images: [resolvedImage, resolvedImage],
+        colors: normalizedColors,
+        images: resolvedImages,
         isTrending: newProductForm.isTrending,
         isNewDrop: newProductForm.isNewDrop,
         isBestSeller: newProductForm.isBestSeller
@@ -376,9 +474,9 @@ export const AdminDashboard = () => {
         gsm: newProductForm.gsm,
         stock: Number(newProductForm.stock),
         description: newProductForm.description || "Premium heavyweight silhouette engineered by TEE&TREND.",
-        images: [resolvedImage, resolvedImage],
+        images: resolvedImages,
         sizes: newProductForm.sizes,
-        colors: [{ name: 'Default', hex: '#111111' }],
+        colors: normalizedColors,
         isTrending: newProductForm.isTrending,
         isNewDrop: newProductForm.isNewDrop,
         isBestSeller: newProductForm.isBestSeller
@@ -388,12 +486,23 @@ export const AdminDashboard = () => {
     if (result?.success) {
       setIsAddProductOpen(false);
       setNewProductForm(initialFormState);
+      setActiveColorIndex(0);
     }
   };
 
   const handleEditClick = (p) => {
     setEditingProduct(p);
+    setActiveColorIndex(0);
     const isCustomCat = !standardCategories.includes(p.category);
+    const restoredColors = (Array.isArray(p.colors) && p.colors.length > 0
+      ? p.colors
+      : [{ name: 'Default', hex: '#111111', image: p.images?.[0] || '/images/tee-f1-beige.jpeg' }]
+    ).map((c, idx) => ({
+      name: c.name || `Color ${idx + 1}`,
+      hex: c.hex || '#111111',
+      image: c.image || p.images?.[idx] || p.images?.[0] || '/images/tee-f1-beige.jpeg'
+    }));
+
     setNewProductForm({
       name: p.name,
       category: isCustomCat ? 'Custom' : p.category,
@@ -405,7 +514,8 @@ export const AdminDashboard = () => {
       gsm: p.gsm || '240 GSM Combed Cotton',
       stock: p.stock ?? 25,
       description: p.description || '',
-      imageUrl: p.images?.[0] || '/images/tee-f1-beige.jpeg',
+      imageUrl: restoredColors[0]?.image || p.images?.[0] || '/images/tee-f1-beige.jpeg',
+      colors: restoredColors,
       sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL'],
       isTrending: !!p.isTrending,
       isNewDrop: !!p.isNewDrop,
@@ -416,6 +526,7 @@ export const AdminDashboard = () => {
 
   const handleOpenAddModal = () => {
     setEditingProduct(null);
+    setActiveColorIndex(0);
     setNewProductForm(initialFormState);
     setIsAddProductOpen(true);
   };
@@ -2410,88 +2521,203 @@ export const AdminDashboard = () => {
                   </div>
                 </div>
 
-                {/* PRODUCT PHOTO */}
-                <div className="pt-1 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-zinc-800 flex items-center space-x-1.5">
-                      <ImageIcon className="w-3.5 h-3.5 text-zinc-600" />
-                      <span>Product Photo *</span>
-                    </label>
-
-                    <div className="inline-flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200">
-                      <button
-                        type="button"
-                        onClick={() => setImageInputMode('upload')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
-                          imageInputMode === 'upload' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
-                        }`}
-                      >
-                        Upload
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setImageInputMode('library')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
-                          imageInputMode === 'library' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
-                        }`}
-                      >
-                        Gallery
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setImageInputMode('url')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
-                          imageInputMode === 'url' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
-                        }`}
-                      >
-                        URL
-                      </button>
+                {/* COLORS & PER-COLOR PRODUCT PHOTOS */}
+                <div className="pt-2 space-y-3 p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <label className="text-xs font-bold text-zinc-900 flex items-center space-x-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Product Colors &amp; Per-Color Photos *</span>
+                      </label>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">
+                        Add each color and upload its photo — customers click the color icons to swipe photos.
+                      </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleAddColorVariant}
+                      className="px-2.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-black text-white font-bold text-[11px] flex items-center space-x-1 whitespace-nowrap shadow-xs transition-all"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Add Color</span>
+                    </button>
                   </div>
 
-                  {imageInputMode === 'library' && (
-                    <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 max-h-32 overflow-y-auto p-2 bg-zinc-50 rounded-xl border border-zinc-200">
-                      {availableImageLibrary.map((imgItem, idx) => {
-                        const isChosen = newProductForm.imageUrl === imgItem.path;
-                        return (
+                  {/* Color Tabs / Swatches List */}
+                  <div className="flex flex-wrap gap-2">
+                    {(newProductForm.colors || []).map((clr, idx) => {
+                      const isActive = idx === activeColorIndex;
+                      return (
+                        <div
+                          key={idx}
+                          onClick={() => setActiveColorIndex(idx)}
+                          className={`group flex items-center space-x-2 pl-2 pr-2 py-1.5 rounded-xl border text-xs cursor-pointer transition-all ${
+                            isActive
+                              ? 'bg-white border-zinc-950 ring-2 ring-emerald-500/30 text-zinc-950 font-bold shadow-xs'
+                              : 'bg-white/70 border-zinc-200 text-zinc-600 hover:border-zinc-400'
+                          }`}
+                        >
+                          <span
+                            className="w-4 h-4 rounded-full border border-zinc-300 flex-shrink-0 shadow-2xs"
+                            style={{ backgroundColor: clr.hex || '#111111' }}
+                          />
+                          <span className="max-w-[100px] truncate">{clr.name || `Color ${idx + 1}`}</span>
+                          {clr.image && (
+                            <img
+                              src={clr.image}
+                              alt=""
+                              className="w-5 h-6 rounded object-cover border border-zinc-200 flex-shrink-0"
+                            />
+                          )}
+                          {(newProductForm.colors || []).length > 1 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveColorVariant(idx);
+                              }}
+                              className="text-zinc-400 hover:text-red-600 p-0.5 rounded transition-colors"
+                              title="Remove color"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Active Color Editor: Swatch Presets + Custom Picker + Name */}
+                  <div className="p-3 rounded-xl bg-white border border-zinc-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-zinc-700">
+                        Editing Color #{activeColorIndex + 1} Swatch &amp; Name:
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {presetColorSwatches.map((sw) => (
+                          <button
+                            key={sw.name}
+                            type="button"
+                            onClick={() => {
+                              setActiveColorField('hex', sw.hex);
+                              setActiveColorField('name', sw.name);
+                            }}
+                            title={sw.name}
+                            className={`w-5 h-5 rounded-full border transition-transform hover:scale-110 ${
+                              activeColorVariant.hex?.toLowerCase() === sw.hex.toLowerCase()
+                                ? 'border-zinc-950 ring-2 ring-emerald-500 scale-110'
+                                : 'border-zinc-300'
+                            }`}
+                            style={{ backgroundColor: sw.hex }}
+                          />
+                        ))}
+                        <label
+                          className="w-6 h-5 rounded-md border border-zinc-300 bg-zinc-50 flex items-center justify-center cursor-pointer overflow-hidden text-[9px] font-mono font-bold text-zinc-600"
+                          title="Pick any custom color"
+                        >
+                          <input
+                            type="color"
+                            value={activeColorVariant.hex || '#111111'}
+                            onChange={(e) => setActiveColorField('hex', e.target.value)}
+                            className="w-8 h-8 -m-2 cursor-pointer border-0"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                      <div className="sm:col-span-5">
+                        <input
+                          type="text"
+                          value={activeColorVariant.name || ''}
+                          onChange={(e) => setActiveColorField('name', e.target.value)}
+                          placeholder="Color Name (e.g. Pitch Black)"
+                          className="w-full bg-zinc-50 border border-zinc-200 px-3 py-2 rounded-lg text-zinc-900 font-semibold text-xs focus:bg-white focus:outline-none focus:border-zinc-950"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-7 flex items-center justify-end">
+                        <div className="inline-flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200">
                           <button
                             type="button"
-                            key={idx}
-                            onClick={() => setNewProductForm({ ...newProductForm, imageUrl: imgItem.path })}
-                            className={`aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all ${
-                              isChosen ? 'border-zinc-950 ring-2 ring-emerald-500/40' : 'border-transparent opacity-70 hover:opacity-100'
+                            onClick={() => setImageInputMode('upload')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                              imageInputMode === 'upload' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
                             }`}
-                            title={imgItem.label}
                           >
-                            <img src={imgItem.path} alt={imgItem.label} className="w-full h-full object-cover" />
+                            Upload Photo
                           </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {imageInputMode === 'upload' && (
-                    <label className="flex items-center justify-center space-x-3 p-4 border-2 border-dashed border-zinc-300 hover:border-zinc-950 rounded-xl cursor-pointer bg-zinc-50 hover:bg-zinc-100/70 transition-colors">
-                      <Upload className="w-5 h-5 text-zinc-600" />
-                      <div className="text-left">
-                        <div className="text-zinc-900 font-bold text-xs">
-                          {isUploadingImage ? 'Uploading & Optimizing...' : 'Click to upload garment photo'}
+                          <button
+                            type="button"
+                            onClick={() => setImageInputMode('library')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                              imageInputMode === 'library' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
+                            }`}
+                          >
+                            Gallery
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setImageInputMode('url')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                              imageInputMode === 'url' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
+                            }`}
+                          >
+                            URL
+                          </button>
                         </div>
-                        <div className="text-[11px] text-zinc-500">JPG, PNG, or WEBP from your device</div>
                       </div>
-                      <input type="file" accept="image/*" onChange={handleImageFileUpload} className="hidden" />
-                    </label>
-                  )}
+                    </div>
 
-                  {imageInputMode === 'url' && (
-                    <input
-                      type="text"
-                      placeholder="Paste direct image link (https://...)"
-                      value={newProductForm.imageUrl}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, imageUrl: e.target.value })}
-                      className="w-full bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 rounded-xl text-zinc-900 text-xs focus:bg-white focus:outline-none focus:border-zinc-950"
-                    />
-                  )}
+                    {imageInputMode === 'library' && (
+                      <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 max-h-28 overflow-y-auto p-2 bg-zinc-50 rounded-xl border border-zinc-200">
+                        {availableImageLibrary.map((imgItem, idx) => {
+                          const isChosen = activeColorVariant.image === imgItem.path;
+                          return (
+                            <button
+                              type="button"
+                              key={idx}
+                              onClick={() => setActiveColorField('image', imgItem.path)}
+                              className={`aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all ${
+                                isChosen ? 'border-zinc-950 ring-2 ring-emerald-500/40' : 'border-transparent opacity-70 hover:opacity-100'
+                              }`}
+                              title={imgItem.label}
+                            >
+                              <img src={imgItem.path} alt={imgItem.label} className="w-full h-full object-cover" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {imageInputMode === 'upload' && (
+                      <label className="flex items-center justify-center space-x-3 p-3.5 border-2 border-dashed border-zinc-300 hover:border-zinc-950 rounded-xl cursor-pointer bg-zinc-50 hover:bg-zinc-100/70 transition-colors">
+                        <Upload className="w-5 h-5 text-zinc-600" />
+                        <div className="text-left">
+                          <div className="text-zinc-900 font-bold text-xs flex items-center space-x-1.5">
+                            <span>{isUploadingImage ? 'Uploading & Optimizing...' : `Upload photo for`}</span>
+                            <span
+                              className="inline-block w-3 h-3 rounded-full border border-zinc-400"
+                              style={{ backgroundColor: activeColorVariant.hex || '#111111' }}
+                            />
+                            <span className="text-emerald-700">{activeColorVariant.name || `Color #${activeColorIndex + 1}`}</span>
+                          </div>
+                          <div className="text-[11px] text-zinc-500">JPG, PNG, or WEBP from your device</div>
+                        </div>
+                        <input type="file" accept="image/*" onChange={handleImageFileUpload} className="hidden" />
+                      </label>
+                    )}
+
+                    {imageInputMode === 'url' && (
+                      <input
+                        type="text"
+                        placeholder={`Paste direct image link for ${activeColorVariant.name || 'this color'} (https://...)`}
+                        value={activeColorVariant.image || ''}
+                        onChange={(e) => setActiveColorField('image', e.target.value)}
+                        className="w-full bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 rounded-xl text-zinc-900 text-xs focus:bg-white focus:outline-none focus:border-zinc-950"
+                      />
+                    )}
+                  </div>
                 </div>
 
                 {/* Description */}
@@ -2521,12 +2747,19 @@ export const AdminDashboard = () => {
 
                   <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-lg">
                     <div className="relative aspect-[3/4] w-full bg-zinc-100 overflow-hidden">
-                      <img
-                        src={newProductForm.imageUrl || '/images/tee-f1-beige.jpeg'}
-                        alt="Live preview"
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
-                      />
+                      <div className="flex transition-transform duration-300 ease-out h-full w-full"
+                        style={{ transform: `translateX(-${activeColorIndex * 100}%)` }}
+                      >
+                        {(newProductForm.colors || [{ image: newProductForm.imageUrl }]).map((clr, idx) => (
+                          <img
+                            key={idx}
+                            src={clr.image || newProductForm.imageUrl || '/images/tee-f1-beige.jpeg'}
+                            alt={clr.name || 'Live preview'}
+                            className="w-full h-full object-cover flex-shrink-0"
+                            onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
+                          />
+                        ))}
+                      </div>
                       <div className="absolute top-3 left-3 flex flex-col gap-1">
                         {newProductForm.discount && (
                           <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-mono font-bold text-[10px]">
@@ -2575,6 +2808,27 @@ export const AdminDashboard = () => {
                             {newProductForm.discount}
                           </span>
                         )}
+                      </div>
+                      <div className="flex items-center justify-between pt-1">
+                        <div className="flex items-center gap-1.5">
+                          {(newProductForm.colors || []).map((clr, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setActiveColorIndex(idx)}
+                              title={clr.name}
+                              className={`w-5 h-5 rounded-full border transition-all ${
+                                idx === activeColorIndex
+                                  ? 'border-zinc-950 ring-2 ring-offset-1 ring-zinc-950 scale-110'
+                                  : 'border-zinc-300 opacity-80 hover:opacity-100'
+                              }`}
+                              style={{ backgroundColor: clr.hex || '#111111' }}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-[10px] font-mono text-zinc-500 truncate max-w-[110px]">
+                          {activeColorVariant.name}
+                        </span>
                       </div>
                       <div className="flex flex-wrap gap-1 pt-1">
                         {(newProductForm.sizes || []).map((sz) => (
