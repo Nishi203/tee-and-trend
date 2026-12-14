@@ -108,13 +108,13 @@ export const AdminDashboard = () => {
   const [settingsForm, setSettingsForm] = useState(() => ({
     ...(adminData?.settings || {}),
     email: adminData?.settings?.email || 'rajsolanki3813@gmail.com',
-    ownerName: adminData?.settings?.ownerName || 'Raj Solanki',
+    ownerName: adminData?.settings?.ownerName && adminData.settings.ownerName !== 'Raj Solanki' ? adminData.settings.ownerName : 'TEE AND TREND',
     phone: adminData?.settings?.phone || '+91 96015 70814',
     ownerNotificationPhone: adminData?.settings?.ownerNotificationPhone || '9601570814',
     morbiShippingFee: adminData?.settings?.morbiShippingFee ?? 40,
     outsideMorbiShippingFee: adminData?.settings?.outsideMorbiShippingFee ?? 60,
     upiId: adminData?.settings?.upiId || 'rajsolanki23726@oksbi',
-    payeeName: adminData?.settings?.payeeName || 'TEE AND TREND - Raj Solanki',
+    payeeName: adminData?.settings?.payeeName && adminData.settings.payeeName !== 'TEE AND TREND - Raj Solanki' ? adminData.settings.payeeName : 'TEE AND TREND',
     qrCodeImage: adminData?.settings?.qrCodeImage || '/images/upi-qr-code.jpeg',
     razorpayKeyId: adminData?.settings?.razorpayKeyId || 'rzp_test_1DP5mmOlF5G5ag',
     razorpayKeySecret: adminData?.settings?.razorpayKeySecret || '',
@@ -593,11 +593,11 @@ export const AdminDashboard = () => {
           {/* Authenticated Identity Pill */}
           <div className="mb-6 p-3.5 rounded-xl bg-[#161B24] border border-[#242C3A] flex items-center space-x-3">
             <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold flex items-center justify-center text-xs font-mono">
-              RS
+              TT
             </div>
             <div className="text-xs truncate">
-              <div className="font-bold text-white truncate">Raj Solanki</div>
-              <div className="text-[11px] text-zinc-400 font-mono truncate">rajsolanki3813@gmail.com</div>
+              <div className="font-bold text-white truncate">TEE AND TREND</div>
+              <div className="text-[11px] text-zinc-400 font-mono truncate">Verified Store Admin</div>
             </div>
           </div>
 
@@ -1001,7 +1001,7 @@ export const AdminDashboard = () => {
                       type="text"
                       value={settingsForm.payeeName || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, payeeName: e.target.value })}
-                      placeholder="e.g. TEE AND TREND - Raj Solanki"
+                      placeholder="e.g. TEE AND TREND"
                       className="w-full bg-[#0B0D12] border border-[#242C3A] focus:border-emerald-500 px-3.5 py-2.5 rounded-xl text-white text-xs focus:outline-none"
                     />
                   </div>
@@ -1121,7 +1121,7 @@ export const AdminDashboard = () => {
                   <div className="space-y-2 text-xs">
                     <div className="flex justify-between py-1 border-b border-gray-100">
                       <span className="text-gray-500">Payee Name:</span>
-                      <strong className="text-gray-900">{settingsForm.payeeName || 'TEE AND TREND - Raj Solanki'}</strong>
+                      <strong className="text-gray-900">{settingsForm.payeeName && settingsForm.payeeName !== 'TEE AND TREND - Raj Solanki' ? settingsForm.payeeName : 'TEE AND TREND'}</strong>
                     </div>
                     <div className="flex justify-between py-1 border-b border-gray-100">
                       <span className="text-gray-500">Merchant UPI ID:</span>
@@ -2036,7 +2036,7 @@ export const AdminDashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 mb-1">Founder / Owner</label>
+                  <label className="block text-zinc-400 mb-1">Store Brand / Merchant Name</label>
                   <input
                     type="text"
                     value={settingsForm.ownerName}
@@ -2159,7 +2159,7 @@ export const AdminDashboard = () => {
                       type="text"
                       value={settingsForm.payeeName || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, payeeName: e.target.value })}
-                      placeholder="e.g. TEE AND TREND - Raj Solanki"
+                      placeholder="e.g. TEE AND TREND"
                       className="w-full bg-[#0B0D12] border border-[#242C3A] px-3.5 py-2.5 rounded-xl text-white focus:outline-none focus:border-emerald-500 text-xs"
                     />
                   </div>

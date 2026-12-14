@@ -75,7 +75,7 @@ export const Footer = () => {
             </div>
             <div>
               <div className="font-bold text-white text-xs">100% Original Brand</div>
-              <div className="text-[11px] text-zinc-500 mt-0.5">Curated by Raj Solanki • Ahmedabad</div>
+              <div className="text-[11px] text-zinc-500 mt-0.5">Crafted by TEE AND TREND • India</div>
             </div>
           </div>
 
@@ -95,7 +95,7 @@ export const Footer = () => {
               <p className="text-[11px] font-mono text-zinc-500 uppercase tracking-widest">WEAR YOUR VIBE.</p>
             </div>
             <p className="text-xs text-zinc-500 leading-relaxed max-w-xs">
-              Original 240+ GSM heavyweight streetwear designed and produced by <strong className="text-zinc-300">Raj Solanki</strong> from Ahmedabad, India. We build garments that rival international streetwear giants.
+              Original 240+ GSM heavyweight streetwear designed and produced by <strong className="text-zinc-300">TEE AND TREND</strong>. We build garments that rival international streetwear giants.
             </p>
 
             {/* Newsletter */}
@@ -183,7 +183,7 @@ export const Footer = () => {
               </li>
               <li>
                 <button onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
-                  Contact Raj Solanki
+                  Contact TEE AND TREND
                 </button>
               </li>
               <li>
@@ -214,8 +214,8 @@ export const Footer = () => {
               </li>
               <li className="flex items-center space-x-2">
                 <Mail className="w-3.5 h-3.5 text-zinc-600 flex-shrink-0" />
-                <a href="mailto:rajsolanki3813@gmail.com" className="hover:text-emerald-400 transition-colors font-mono break-all">
-                  rajsolanki3813@gmail.com
+                <a href="https://wa.me/919601570814" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors font-mono break-all">
+                  TEE AND TREND Concierge
                 </a>
               </li>
               <li className="flex items-center space-x-2">
@@ -237,7 +237,7 @@ export const Footer = () => {
                 }
               }}
               className="mt-3 flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition-colors text-[10px] font-mono font-bold text-zinc-300 hover:text-white uppercase tracking-wider"
-              title="Restricted store management (Owner Raj Solanki)"
+              title="Restricted store management (TEE AND TREND Admin)"
             >
               <Lock className="w-3 h-3 text-emerald-500" />
               <span>{isAdminLoggedIn ? 'Enter Admin Console' : 'Store Owner Portal'}</span>
@@ -251,7 +251,7 @@ export const Footer = () => {
       <div className="border-t border-zinc-800/60 py-5 px-4">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-zinc-600">
           <span>
-            © 2026 TEE AND TREND — Raj Solanki. All Rights Reserved. Ahmedabad, India.
+            © 2026 TEE AND TREND. All Rights Reserved. India.
           </span>
           <div className="flex items-center space-x-4">
             <span>240+ GSM Pure Cotton</span>

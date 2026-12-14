@@ -16,7 +16,7 @@ export const Collections = () => {
           EDITORIAL<br />COLLECTIONS
         </h1>
         <p className="font-sans text-sm text-zinc-400 max-w-xl mx-auto leading-relaxed">
-          Thematic explorations in heavyweight cotton architecture. Each capsule is a limited drop engineered by Raj Solanki.
+          Thematic explorations in heavyweight cotton architecture. Each capsule is a limited drop engineered by TEE AND TREND.
         </p>
       </div>
 

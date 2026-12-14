@@ -434,7 +434,7 @@ export const ProductDetail = () => {
               <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 mx-auto mb-1" />
                 <span className="text-[10px] font-bold text-zinc-900 block">100% Original</span>
-                <span className="text-[9px] text-zinc-400">Raj Solanki</span>
+                <span className="text-[9px] text-zinc-400">TEE AND TREND</span>
               </div>
               <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200">
                 <RotateCcw className="w-4 h-4 text-amber-600 mx-auto mb-1" />

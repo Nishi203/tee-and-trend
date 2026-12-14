@@ -96,9 +96,9 @@ _Wear Your Vibe._`;
                 WEAR YOUR VIBE.
               </p>
               <div className="text-[11px] text-zinc-500 mt-2 space-y-0.5 font-sans leading-relaxed">
-                <div>Atelier Raj Solanki</div>
-                <div>S.G. Highway, Ahmedabad, Gujarat - 380054</div>
-                <div>Email: rajsolanki3813@gmail.com | Concierge: +91 96015 70814</div>
+                <div>TEE AND TREND Atelier</div>
+                <div>Heavyweight Streetwear Studio, Gujarat, India</div>
+                <div>Concierge: +91 96015 70814</div>
               </div>
             </div>
 

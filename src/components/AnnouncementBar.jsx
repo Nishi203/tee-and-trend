@@ -24,7 +24,7 @@ export const AnnouncementBar = () => {
     {
       icon: ShieldCheck,
       text: "DIRECT MERCHANT UPI QR & RAZORPAY // 100% PREPAID TRUST",
-      highlight: "FOUNDER: RAJ SOLANKI"
+      highlight: "TEE & TREND VERIFIED"
     }
   ];
 
@@ -66,7 +66,7 @@ export const AnnouncementBar = () => {
         {/* Right: WhatsApp Concierge & Support */}
         <div className="hidden md:flex items-center space-x-4 text-zinc-400 text-[11px]">
           <a
-            href="https://wa.me/919601570814?text=Hi%20Raj,%20I%20have%20an%20inquiry%20about%20TEE%20AND%20TREND"
+            href="https://wa.me/919601570814?text=Hi%20TEE%20AND%20TREND,%20I%20have%20an%20inquiry"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center space-x-1.5 text-zinc-300 hover:text-emerald-400 transition-colors"
@@ -76,7 +76,7 @@ export const AnnouncementBar = () => {
             <span className="font-medium font-sans">WhatsApp: +91 96015 70814</span>
           </a>
           <span className="text-zinc-700">•</span>
-          <span className="text-zinc-400 font-mono text-[10px]">DIRECT TO RAJ SOLANKI</span>
+          <span className="text-zinc-400 font-mono text-[10px]">TEE AND TREND ATELIER</span>
         </div>
 
       </div>

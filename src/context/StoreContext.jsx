@@ -176,7 +176,7 @@ export const StoreProvider = ({ children }) => {
               ...initialAdminData.settings,
               ...parsed.settings,
               email: parsed.settings?.email || 'rajsolanki3813@gmail.com',
-              ownerName: 'Raj Solanki',
+              ownerName: parsed.settings?.ownerName && parsed.settings.ownerName !== 'Raj Solanki' ? parsed.settings.ownerName : 'TEE AND TREND',
               upiId: parsed.settings?.upiId || 'rajsolanki23726@oksbi',
               qrCodeImage: parsed.settings?.qrCodeImage || '/images/upi-qr-code.jpeg'
             }
@@ -518,7 +518,7 @@ export const StoreProvider = ({ children }) => {
         setIsAdminLoginModalOpen(false);
         setIsAccountOpen(false);
         navigateTo('admin', null, true);
-        showToast('Authenticated! Welcome back, Raj Solanki.', 'success');
+        showToast('Authenticated! Welcome back to TEE AND TREND Console.', 'success');
         refreshAdminData();
         return { success: true };
       } else {

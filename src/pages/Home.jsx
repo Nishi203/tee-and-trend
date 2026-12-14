@@ -179,7 +179,7 @@ export const Home = () => {
               <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white border border-zinc-200 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span className="text-[10px] sm:text-xs font-mono font-bold tracking-widest uppercase text-zinc-800">
-                  TEE &amp; TREND // ATELIER RAJ SOLANKI • AHMEDABAD
+                  TEE &amp; TREND ATELIER • HEAVYWEIGHT DROPS
                 </span>
               </div>
 
@@ -195,7 +195,7 @@ export const Home = () => {
 
               {/* Brand Narrative */}
               <p className="text-zinc-600 text-sm sm:text-base leading-relaxed max-w-xl font-sans">
-                Engineered in Ahmedabad by Raj Solanki. We reject paper-thin fast fashion. Every garment is constructed from 100% bio-washed compact combed cotton with custom boxy drop-shoulder cuts that hold their architectural shape.
+                Engineered by TEE AND TREND. We reject paper-thin fast fashion. Every garment is constructed from 100% bio-washed compact combed cotton with custom boxy drop-shoulder cuts that hold their architectural shape.
               </p>
 
               {/* Action Buttons */}
@@ -545,17 +545,17 @@ export const Home = () => {
       </section>
 
       {/* =========================================================================
-          5. THE ATELIER BENCHMARK & FOUNDER VISION (RAJ SOLANKI)
+          5. THE ATELIER BENCHMARK & BRAND VISION
           ========================================================================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="rounded-3xl border border-zinc-800 bg-zinc-950 text-white p-8 sm:p-12 lg:p-14 shadow-2xl relative overflow-hidden">
           
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative z-10">
             
-            {/* Left Column: Founder Manifesto */}
+            {/* Left Column: Brand Manifesto */}
             <div className="lg:col-span-7 space-y-4">
               <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">
-                ATELIER PHILOSOPHY // RAJ SOLANKI
+                ATELIER PHILOSOPHY // TEE AND TREND
               </span>
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight font-display leading-tight">
                 WE BUILD GARMENTS THAT OUTLAST FAST FASHION.
@@ -564,8 +564,8 @@ export const Home = () => {
                 &ldquo;Indian streetwear has suffered too long from paper-thin 160 GSM fabrics and cheap prints that peel after two washes. At TEE AND TREND, our mission is simple: provide dense 240+ GSM bio-washed cotton, architectural boxy fits, and honest pricing. Wear your vibe with pride.&rdquo;
               </blockquote>
               <div className="pt-2 text-xs font-mono text-zinc-400">
-                <strong className="text-white block font-bold">Raj Solanki</strong>
-                <span>Founder &amp; Creative Director • Ahmedabad, Gujarat</span>
+                <strong className="text-white block font-bold">TEE AND TREND</strong>
+                <span>Heavyweight Streetwear Atelier • India</span>
               </div>
             </div>
 
@@ -661,7 +661,7 @@ export const Home = () => {
               THE TEE &amp; TREND STANDARD
             </h2>
             <p className="text-xs text-zinc-500">
-              Every drop engineered by Raj Solanki adheres to strict Indian streetwear manufacturing benchmarks.
+              Every drop engineered by TEE AND TREND adheres to strict Indian streetwear manufacturing benchmarks.
             </p>
           </div>
 
@@ -710,7 +710,7 @@ export const Home = () => {
                 </div>
                 <h3 className="font-extrabold text-base text-zinc-950">Direct Merchant Settlement</h3>
                 <p className="text-xs text-zinc-600 leading-relaxed font-sans">
-                  100% genuine prepaid commerce. Every payment via Razorpay or Dynamic UPI QR settles directly into Raj Solanki&apos;s verified SBI merchant account with instant receipt dispatch.
+                  100% genuine prepaid commerce. Every payment via Razorpay or Dynamic UPI QR settles directly into TEE AND TREND&apos;s verified merchant account with instant receipt dispatch.
                 </p>
               </div>
               <div className="pt-3 border-t border-zinc-200 flex items-center justify-between text-xs font-mono">

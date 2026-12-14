@@ -88,7 +88,7 @@ export const AdminLoginModal = () => {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rajsolanki3813@gmail.com"
+                  placeholder="admin@teeandtrend.com"
                   className="w-full pl-10 pr-3.5 py-2.5 text-xs bg-[#0B0D12] border border-zinc-700 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all text-white placeholder-zinc-500"
                 />
               </div>

@@ -365,7 +365,7 @@ const requireAdmin = (req, res, next) => {
   }
   return res.status(403).json({
     success: false,
-    message: 'Access Denied: Only store owner Raj Solanki is authorized to perform this operation.'
+    message: 'Access Denied: Only authorized TEE AND TREND admin can perform this operation.'
   });
 };
 
@@ -607,7 +607,7 @@ const buildSeedDb = () => ({
   settings: {
     storeName: 'TEE AND TREND',
     tagline: 'Heavyweight Streetwear Atelier',
-    ownerName: 'Raj Solanki',
+    ownerName: 'TEE AND TREND',
     email: process.env.ADMIN_EMAIL || 'rajsolanki3813@gmail.com',
     phone: '+91 96015 70814',
     ownerNotificationPhone: process.env.OWNER_NOTIFICATION_PHONE || '9601570814',
@@ -617,7 +617,7 @@ const buildSeedDb = () => ({
     standardShippingFee: 60,
     upiId: process.env.UPI_ID || 'rajsolanki23726@oksbi',
     qrCodeImage: '/images/upi-qr-code.jpeg',
-    payeeName: process.env.UPI_PAYEE_NAME || 'TEE AND TREND - Raj Solanki',
+    payeeName: process.env.UPI_PAYEE_NAME || 'TEE AND TREND',
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
     enableUpiQr: true,
     enableRazorpay: true
@@ -947,7 +947,7 @@ const sendCustomerOrderConfirmationEmail = async (order, payment) => {
       <div style="padding: 32px 26px;">
         <div style="margin-bottom: 24px;">
           <h2 style="margin: 0 0 6px; font-size: 19px; color: #09090b; font-weight: 800;">Thank you, ${order.customer}!</h2>
-          <p style="margin: 0; font-size: 13px; color: #52525b; line-height: 1.5;">Your streetwear order <strong style="color: #09090b; font-family: monospace;">#${order.id}</strong> has been secured and dispatched to Raj Solanki's atelier for custom packaging.</p>
+          <p style="margin: 0; font-size: 13px; color: #52525b; line-height: 1.5;">Your streetwear order <strong style="color: #09090b; font-family: monospace;">#${order.id}</strong> has been secured and dispatched to the TEE AND TREND atelier for custom packaging.</p>
         </div>
 
         <!-- ORDER HIGHLIGHTS -->
@@ -1011,7 +1011,7 @@ const sendCustomerOrderConfirmationEmail = async (order, payment) => {
         </div>
 
         <div style="text-align: center; font-size: 11px; color: #a1a1aa; border-top: 1px solid #f4f4f5; padding-top: 20px;">
-          Need assistance or customisation? Contact Raj Solanki at <a href="mailto:rajsolanki3813@gmail.com" style="color: #2563eb; text-decoration: none; font-weight: bold;">rajsolanki3813@gmail.com</a> or WhatsApp <strong>+91 96015 70814</strong>
+          Need assistance or customisation? Message TEE AND TREND on WhatsApp <strong>+91 96015 70814</strong>
           <br>© ${new Date().getFullYear()} TEE AND TREND. All rights reserved.
         </div>
       </div>
@@ -1416,7 +1416,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ONLINE',
     service: 'TEE AND TREND Streetwear API',
-    founder: 'Raj Solanki',
+    brand: 'TEE AND TREND',
     tagline: 'WEAR YOUR VIBE.',
     storage: pgPool && !lastPgError ? 'postgresql' : 'json-file',
     pgEnvDetected: Boolean(pgEnvKey),
@@ -1441,7 +1441,7 @@ app.post('/api/auth/admin/login', loginLimiter, async (req, res) => {
   if (!isAuthorizedEmail) {
     return res.status(401).json({ 
       success: false, 
-      message: 'Access Denied: Only store owner Raj Solanki has administrative access.' 
+      message: 'Access Denied: Only authorized TEE AND TREND administrators have access.' 
     });
   }
 
@@ -1474,7 +1474,7 @@ app.post('/api/auth/admin/login', loginLimiter, async (req, res) => {
   // Set secure HTTP-only session
   req.session.isAdmin = true;
   req.session.adminEmail = normalizedEmail;
-  req.session.adminName = 'Raj Solanki';
+  req.session.adminName = 'TEE AND TREND';
   req.session.loginTime = new Date().toISOString();
 
   req.session.save((err) => {
@@ -1483,9 +1483,9 @@ app.post('/api/auth/admin/login', loginLimiter, async (req, res) => {
     }
     res.json({
       success: true,
-      message: 'Admin session authenticated. Welcome back, Raj Solanki.',
+      message: 'Admin session authenticated. Welcome back to TEE AND TREND.',
       admin: {
-        name: 'Raj Solanki',
+        name: 'TEE AND TREND',
         email: normalizedEmail,
         role: 'OWNER'
       }
@@ -1509,7 +1509,7 @@ app.get('/api/auth/admin/status', (req, res) => {
       success: true,
       isAuthenticated: true,
       admin: {
-        name: 'Raj Solanki',
+        name: 'TEE AND TREND',
         email: verifiedEmail,
         role: 'OWNER'
       }
@@ -2162,7 +2162,6 @@ app.post('/api/razorpay/create-order', async (req, res) => {
         receipt: receipt || `rcpt_${Date.now()}`,
         notes: {
           brand: 'TEE AND TREND',
-          founder: 'Raj Solanki',
           tagline: 'WEAR YOUR VIBE.'
         }
       });
@@ -2343,7 +2342,7 @@ app.post('/api/payments/verify-signature', async (req, res) => {
   if (payment) {
     payment.status = 'Verified';
     payment.verifiedAt = new Date().toISOString();
-    payment.settlement = 'Pending Bank Settlement to Raj Solanki SBI';
+    payment.settlement = 'Pending Bank Settlement to TEE AND TREND';
   }
 
   const order = db.orders.find(o => o.id === razorpay_order_id || o.paymentMethod?.includes(razorpay_payment_id));
@@ -2502,9 +2501,9 @@ app.patch('/api/payments/:refId/verify', requireAdmin, async (req, res) => {
   }
 
   payment.status = 'Verified';
-  payment.verifiedBy = 'Raj Solanki';
+  payment.verifiedBy = 'TEE AND TREND Admin';
   payment.verifiedAt = new Date().toISOString();
-  payment.settlement = 'Confirmed in SBI Bank Account - Raj Solanki';
+  payment.settlement = 'Confirmed in Bank Account - TEE AND TREND';
 
   // Synchronize matching order
   const order = db.orders.find(o => o.id === payment.orderId);
@@ -2632,7 +2631,7 @@ app.get('/api/notifications', requireAdmin, (req, res) => {
 app.post('/api/send-test-email', requireAdmin, async (req, res) => {
   const testOrder = {
     id: `TT-TEST-${Math.floor(1000 + Math.random() * 9000)}`,
-    customer: 'Raj Solanki (Store Owner Test)',
+    customer: 'TEE AND TREND (Store Admin Test)',
     email: ADMIN_EMAIL,
     phone: '+91 96015 70814',
     city: 'Morbi, Gujarat - 363641',
@@ -2729,6 +2728,12 @@ app.get('/api/settings', (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const db = readDB();
   const { razorpayKeySecret, callmebotApiKey, ...safeSettings } = db.settings || {};
+  if (!safeSettings.ownerName || safeSettings.ownerName === 'Raj Solanki') {
+    safeSettings.ownerName = 'TEE AND TREND';
+  }
+  if (!safeSettings.payeeName || safeSettings.payeeName === 'TEE AND TREND - Raj Solanki') {
+    safeSettings.payeeName = 'TEE AND TREND';
+  }
   const whatsappAuto = Boolean(
     (process.env.WHATSAPP_CLOUD_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) ||
     (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM) ||
@@ -2863,7 +2868,7 @@ if (!process.env.VERCEL) {
     app.listen(PORT, () => {
       console.log(`[TEE AND TREND] Backend server listening on http://localhost:${PORT}`);
       console.log(`[TEE AND TREND] Storage mode: ${pgPool ? 'PostgreSQL + JSON cache' : `Local JSON (${DB_FILE})`}`);
-      console.log(`[TEE AND TREND] Founder: Raj Solanki | Tagline: WEAR YOUR VIBE.`);
+      console.log(`[TEE AND TREND] Brand: TEE AND TREND | Tagline: WEAR YOUR VIBE.`);
     });
   });
 }

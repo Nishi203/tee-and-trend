@@ -17,7 +17,7 @@ export const About = () => {
           WEAR YOUR <span className="text-emerald-400">VIBE.</span>
         </h1>
         <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-2xl mx-auto">
-          Founded and curated by <strong className="text-white font-bold">Raj Solanki</strong>, TEE AND TREND was born out of frustration with flimsy fast-fashion tees. We build heavyweight 240+ GSM urban streetwear for those who treat style as an uncompromising form of self-expression.
+          Built by <strong className="text-white font-bold">TEE AND TREND</strong> out of frustration with flimsy fast-fashion tees. We craft heavyweight 240+ GSM urban streetwear for those who treat style as an uncompromising form of self-expression.
         </p>
         <button
           onClick={() => navigateTo('shop')}
@@ -28,19 +28,19 @@ export const About = () => {
         </button>
       </section>
 
-      {/* 2. FOUNDER STORY */}
+      {/* 2. BRAND STORY */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div className="relative aspect-[4/5] rounded-3xl overflow-hidden shadow-xl border border-zinc-200">
           <img
             src="/images/IMG_0851_JPG_jpeg_8669.jpg"
-            alt="TEE AND TREND Atelier by Raj Solanki"
+            alt="TEE AND TREND Atelier"
             className="w-full h-full object-cover"
             onError={(e) => { e.target.src = '/images/tee-f1-beige.jpeg'; }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/30 to-transparent" />
           <div className="absolute bottom-6 left-6 right-6 text-white">
-            <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">FOUNDER &amp; CREATIVE DIRECTOR</span>
-            <h3 className="text-2xl sm:text-3xl font-black text-white font-display mt-1">Raj Solanki</h3>
+            <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">HEAVYWEIGHT STREETWEAR ATELIER</span>
+            <h3 className="text-2xl sm:text-3xl font-black text-white font-display mt-1">TEE AND TREND</h3>
             <p className="text-xs text-zinc-300 mt-1 italic leading-relaxed">
               &ldquo;Streetwear isn&apos;t just clothing — it&apos;s the rhythm of our cities and the identity of our youth.&rdquo;
             </p>
@@ -57,7 +57,7 @@ export const About = () => {
           
           <div className="space-y-3 text-xs sm:text-sm text-zinc-600 leading-relaxed">
             <p>
-              When Raj Solanki sketched the first TEE AND TREND silhouettes from his workspace in Ahmedabad, the goal was simple yet uncompromising: build garments that rival the structural weight, feel, and drape of international streetwear giants — right here from Indian looms.
+              When TEE AND TREND sketched its first silhouettes, the goal was simple yet uncompromising: build garments that rival the structural weight, feel, and drape of international streetwear giants — right here from Indian looms.
             </p>
             <p>
               Every single t-shirt begins with 100% compact combed cotton, spun at high densities ranging from 240 to 380 GSM. The result is a substantial, drape-retaining fabric that holds its shape through countless wears and washes without collar deformation or seam twist.
@@ -101,7 +101,7 @@ export const About = () => {
             icon: HeartHandshake,
             color: 'bg-emerald-50 text-emerald-600',
             title: 'Direct Customer Support',
-            desc: 'Chat directly with Raj Solanki on WhatsApp for sizing, fit advice, order tracking, or exchange — zero corporate barrier.'
+            desc: 'Chat directly with the TEE AND TREND team on WhatsApp for sizing, fit advice, order tracking, or exchange — zero corporate barrier.'
           }
         ].map((pillar, idx) => {
           const Icon = pillar.icon;
@@ -148,20 +148,22 @@ export const About = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <a
-            href="mailto:rajsolanki3813@gmail.com"
+            href="https://wa.me/919601570814?text=Hi%20TEE%20AND%20TREND,%20I%20have%20an%20inquiry"
+            target="_blank"
+            rel="noopener noreferrer"
             className="flex flex-col items-center p-6 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-900 transition-all space-y-3 text-center group"
           >
             <div className="w-12 h-12 rounded-2xl bg-zinc-200 text-zinc-700 flex items-center justify-center group-hover:bg-zinc-900 group-hover:text-white transition-colors">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
             </div>
             <div>
-              <div className="font-bold text-sm text-zinc-950">Email Raj Solanki</div>
-              <div className="text-xs text-zinc-500 font-mono mt-1 break-all">rajsolanki3813@gmail.com</div>
+              <div className="font-bold text-sm text-zinc-950">TEE AND TREND Support</div>
+              <div className="text-xs text-zinc-500 font-mono mt-1 break-all">Direct WhatsApp Desk</div>
             </div>
           </a>
 
           <a
-            href="https://wa.me/919601570814?text=Hi%20Raj,%20I%20have%20a%20query%20about%20TEE%20AND%20TREND"
+            href="https://wa.me/919601570814?text=Hi%20TEE%20AND%20TREND,%20I%20have%20a%20query"
             target="_blank"
             rel="noopener noreferrer"
             className="flex flex-col items-center p-6 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-emerald-500 transition-all space-y-3 text-center group"

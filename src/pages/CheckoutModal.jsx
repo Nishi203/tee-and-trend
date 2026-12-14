@@ -266,7 +266,7 @@ export const CheckoutModal = () => {
   if (!isCheckoutOpen) return null;
 
   const upiId = adminData?.settings?.upiId || 'rajsolanki23726@oksbi';
-  const payeeName = adminData?.settings?.payeeName || 'TEE AND TREND - Raj Solanki';
+  const payeeName = adminData?.settings?.payeeName || 'TEE AND TREND';
   const merchantQrImage = adminData?.settings?.qrCodeImage || '/images/upi-qr-code.jpeg';
   const ownerAlertPhone = (adminData?.settings?.ownerNotificationPhone || adminData?.settings?.phone || '9601570814')
     .replace(/\D/g, '')
@@ -729,7 +729,7 @@ _Wear Your Vibe._`;
                   TEE AND TREND — SECURE CHECKOUT
                 </h2>
                 <span className="text-[11px] text-zinc-400 font-mono">
-                  100% Prepaid · Direct to <strong className="text-zinc-200">Raj Solanki</strong> · Zero Middlemen
+                  100% Prepaid · Official Merchant · TEE AND TREND
                 </span>
               </div>
             </div>
@@ -1377,7 +1377,7 @@ _Wear Your Vibe._`;
 
                   <div className="flex items-center justify-center space-x-2 text-[11px] text-zinc-400 pt-1 font-mono">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>256-Bit Encrypted · Verified Merchant · Direct to Raj Solanki</span>
+                    <span>256-Bit Encrypted · Verified Merchant · TEE AND TREND</span>
                   </div>
                 </div>
 
@@ -1402,7 +1402,7 @@ _Wear Your Vibe._`;
                     Thank You, {completedOrder.customer.split(' ')[0]}!
                   </h3>
                   <p className="text-xs text-zinc-600 font-sans leading-relaxed max-w-md mx-auto">
-                    Your streetwear drop order <strong className="text-zinc-900 font-mono">#{completedOrder.id}</strong> has been secured and sent to Raj Solanki's atelier for custom packaging.
+                    Your streetwear drop order <strong className="text-zinc-900 font-mono">#{completedOrder.id}</strong> has been secured and sent to the TEE AND TREND atelier for custom packaging.
                   </p>
                 </div>
               </div>

@@ -116,7 +116,7 @@ export const translations = {
     orderSuccessSubtitle: "Your grails are being packed at TEE AND TREND vault. You'll receive real-time SMS updates.",
 
     // Footer
-    brandBio: "TEE AND TREND is an independent luxury streetwear atelier founded by Raj Solanki. We engineer heavyweight, drop-shoulder apparel designed to make a statement.",
+    brandBio: "TEE AND TREND is an independent luxury streetwear atelier. We engineer heavyweight, drop-shoulder apparel designed to make a statement.",
     quickLinks: "Quick Navigation",
     categoriesNav: "Collections",
     customerCare: "Customer Care",
@@ -128,7 +128,7 @@ export const translations = {
 
     // Admin
     adminDashboard: "Admin Control Center",
-    ownerLabel: "Founder & Creative Director",
+    ownerLabel: "TEE AND TREND Store Admin",
     totalRevenue: "Total Revenue",
     totalOrders: "Total Orders",
     avgOrderValue: "Avg. Order Value",
